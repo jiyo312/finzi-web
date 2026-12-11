@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { FileText, ImageIcon, Sparkles, X } from "lucide-react"
+import { FileText, ImageIcon, Upload, X } from "lucide-react"
 
 import {
   Attachment,
@@ -16,7 +16,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 type ReceiptPreviewProps = {
   file: File
   onRemove: () => void
-  onAnalyze?: (file: File) => void
+  onUpload?: (file: File) => void
+  isUploading?: boolean
+  error?: string | null
+  isDone?: boolean
 }
 
 function formatSize(bytes: number) {
@@ -30,7 +33,14 @@ function getTypeLabel(file: File) {
   return (ext || file.type.split("/")[1] || "FILE").toUpperCase()
 }
 
-export function ReceiptPreview({ file, onRemove, onAnalyze }: ReceiptPreviewProps) {
+export function ReceiptPreview({
+  file,
+  onRemove,
+  onUpload,
+  isUploading = false,
+  error = null,
+  isDone = false,
+}: ReceiptPreviewProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const isImage = file.type.startsWith("image/")
 
@@ -81,10 +91,26 @@ export function ReceiptPreview({ file, onRemove, onAnalyze }: ReceiptPreviewProp
             ))}
         </div>
 
-        <Button type="button" size="lg" onClick={() => onAnalyze?.(file)}>
-          <Sparkles data-icon="inline-start" />
-          Analyze Receipt with AI
+        <Button
+          type="button"
+          size="lg"
+          disabled={isUploading || isDone}
+          onClick={() => onUpload?.(file)}
+        >
+          <Upload data-icon="inline-start" />
+          {isUploading ? "Uploading..." : "Upload Receipt"}
         </Button>
+
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        {isDone && (
+          <p role="status" className="text-sm text-green-600">
+            Receipt uploaded successfully.
+          </p>
+        )}
 
         <p className="text-sm text-muted-foreground">
           Upload one receipt at a time. JPG, PNG or PDF · Max 10 MB.

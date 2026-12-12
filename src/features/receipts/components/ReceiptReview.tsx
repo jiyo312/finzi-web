@@ -4,6 +4,7 @@ import { FileText } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { ZoomableImage } from "@/features/receipts/components/ZoomableImage"
 import type { StructuredReceipt } from "@/features/receipts/service/api"
 
 type ReceiptReviewProps = {
@@ -76,21 +77,25 @@ export function ReceiptReview({ file, data, onConfirm, onCancel }: ReceiptReview
       <Card className="p-3">
         <CardContent className="px-3 py-3">
           <h2 className="mb-4 text-base font-semibold">Receipt preview</h2>
-          <div className="flex h-96 items-center justify-center overflow-hidden rounded-xl border bg-muted/40">
-            {previewUrl && isImage ? (
-              <img
+          {previewUrl && isImage ? (
+            <>
+              <ZoomableImage
                 src={previewUrl}
                 alt={`Preview of ${file.name}`}
-                className="h-full w-full object-contain"
+                className="h-96"
               />
-            ) : (
-              <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
-                <FileText className="size-8" aria-hidden />
-                {file.name}
-              </div>
-            )}
-          </div>
-          <p className="mt-3 text-xs text-muted-foreground">
+              <p className="mt-3 text-xs text-muted-foreground">
+                Use the buttons, pinch, or Ctrl/⌘ + scroll to zoom. Drag to move around,
+                and double-click to zoom in or out.
+              </p>
+            </>
+          ) : (
+            <div className="flex h-96 flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border bg-muted/40 text-sm text-muted-foreground">
+              <FileText className="size-8" aria-hidden />
+              {file.name}
+            </div>
+          )}
+          <p className="mt-1 text-xs text-muted-foreground">
             Original uploaded file is retained with this receipt.
           </p>
         </CardContent>

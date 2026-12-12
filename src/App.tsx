@@ -1,6 +1,7 @@
 import { useReceiptFlow } from "@/features/receipts/hooks/useReceiptFlow"
 import { ReceiptDropzone } from "@/features/receipts/components/ReceiptDropzone"
 import { ReceiptPreview } from "@/features/receipts/components/ReceiptPreview"
+import { ReceiptReview } from "@/features/receipts/components/ReceiptReview"
 import { ReceiptProcessing } from "@/features/receipts/components/ReceiptProcessing"
 import {
   UploadHeader,
@@ -13,12 +14,32 @@ function App() {
     receipt,
     isUploading,
     isExtracting,
+    structured,
     extractStarted,
     error,
     reset,
     handleFileAccepted,
     handleExtract,
   } = useReceiptFlow()
+
+  if (file && structured) {
+    return (
+      <div className="mx-auto max-w-5xl p-6">
+        <UploadHeader
+          currentStep={3}
+          title="Review extracted details"
+          description="Check the information before adding it to your transactions."
+        />
+        <ReceiptReview
+          file={file}
+          data={structured}
+          // TODO: persist the confirmed values once a save endpoint exists
+          onConfirm={() => {}}
+          onCancel={reset}
+        />
+      </div>
+    )
+  }
 
   if (file && receipt && extractStarted) {
     return (
@@ -30,9 +51,7 @@ function App() {
         />
         <ReceiptProcessing
           file={file}
-          status={
-            isExtracting ? "processing" : receipt.status === "extracted" ? "done" : "error"
-          }
+          status={isExtracting ? "processing" : "error"}
           error={error}
           onRetry={handleExtract}
           onCancel={reset}

@@ -1,4 +1,4 @@
-import type { ReceiptDetail } from "@/features/receipts/service/api"
+import type { ReceiptDetail, StructuredReceipt } from "@/features/receipts/service/api"
 
 export type ReceiptState = {
   file: File | null
@@ -6,6 +6,8 @@ export type ReceiptState = {
   receipt: ReceiptDetail | null
   isUploading: boolean
   isExtracting: boolean
+  // The structured fields to review; set once /structure succeeds
+  structured: StructuredReceipt | null
   // Whether the user has clicked "Extract receipt details" (shows the processing screen)
   extractStarted: boolean
   error: string | null
@@ -17,6 +19,8 @@ export type ReceiptAction =
   | { type: "upload_failed"; error: string }
   | { type: "extract_started" }
   | { type: "extract_succeeded"; status: ReceiptDetail["status"] }
+  | { type: "structure_succeeded"; structured: StructuredReceipt }
+  | { type: "structure_failed"; error: string }
   | { type: "extract_failed"; error: string }
   | { type: "reset" }
 
@@ -25,6 +29,7 @@ export const initialReceiptState: ReceiptState = {
   receipt: null,
   isUploading: false,
   isExtracting: false,
+  structured: null,
   extractStarted: false,
   error: null,
 }
@@ -51,6 +56,7 @@ export function receiptReducer(
         ...state,
         extractStarted: true,
         isExtracting: true,
+        structured: null,
         error: null,
       }
     case "extract_succeeded":
@@ -59,6 +65,16 @@ export function receiptReducer(
         receipt: state.receipt && { ...state.receipt, status: action.status },
         isExtracting: false,
       }
+    case "structure_succeeded":
+      return {
+        ...state,
+        receipt: state.receipt && { ...state.receipt, status: "structured" },
+        structured: action.structured,
+        isExtracting: false,
+      }
+    case "structure_failed":
+      // The receipt stays "extracted", so a retry only repeats the structuring step
+      return { ...state, error: action.error, isExtracting: false }
     case "extract_failed":
       return {
         ...state,

@@ -2,12 +2,15 @@ import type { ReceiptDetail, StructuredReceipt } from "@/features/receipts/servi
 
 export type ReceiptState = {
   file: File | null
-  // Set after the upload; its status is "uploaded", "extracted" or "failed"
+  // Set after the upload; its status is "uploaded", "extracted", "structured" or "failed"
   receipt: ReceiptDetail | null
   isUploading: boolean
   isExtracting: boolean
   // The structured fields to review; set once /structure succeeds
   structured: StructuredReceipt | null
+  // Whether the review form is shown; set shortly after structuring finishes,
+  // so the user first sees both processing steps marked done
+  reviewOpened: boolean
   // Whether the user has clicked "Extract receipt details" (shows the processing screen)
   extractStarted: boolean
   error: string | null
@@ -22,6 +25,7 @@ export type ReceiptAction =
   | { type: "structure_succeeded"; structured: StructuredReceipt }
   | { type: "structure_failed"; error: string }
   | { type: "extract_failed"; error: string }
+  | { type: "review_opened" }
   | { type: "reset" }
 
 export const initialReceiptState: ReceiptState = {
@@ -30,6 +34,7 @@ export const initialReceiptState: ReceiptState = {
   isUploading: false,
   isExtracting: false,
   structured: null,
+  reviewOpened: false,
   extractStarted: false,
   error: null,
 }
@@ -57,6 +62,7 @@ export function receiptReducer(
         extractStarted: true,
         isExtracting: true,
         structured: null,
+        reviewOpened: false,
         error: null,
       }
     case "extract_succeeded":
@@ -83,6 +89,8 @@ export function receiptReducer(
         error: action.error,
         isExtracting: false,
       }
+    case "review_opened":
+      return { ...state, reviewOpened: true }
     case "reset":
       return initialReceiptState
   }

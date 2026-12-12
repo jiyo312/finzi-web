@@ -10,6 +10,8 @@ export type ProcessingStatus = "processing" | "done" | "error"
 type ReceiptProcessingProps = {
   file: File
   status: ProcessingStatus
+  // True once /extract has read the text, so the first step shows as done
+  textExtracted: boolean
   error?: string | null
   onRetry: () => void
   onCancel: () => void
@@ -18,6 +20,7 @@ type ReceiptProcessingProps = {
 export function ReceiptProcessing({
   file,
   status,
+  textExtracted,
   error,
   onRetry,
   onCancel,
@@ -109,14 +112,14 @@ export function ReceiptProcessing({
             <h2 className="mb-4 text-base font-semibold">Processing steps</h2>
             <ul className="space-y-5">
               <Step
-                title="Reading text from receipt"
-                detail="OCR"
-                state={stepState(status, 0)}
+                title="Extracting text from receipt"
+                detail="Text and numbers on the receipt"
+                state={readingState(status, textExtracted)}
               />
               <Step
-                title="Extracting key details"
+                title="Organizing text into transaction details"
                 detail="Merchant, date, items and amounts"
-                state={stepState(status, 1)}
+                state={detailsState(status, textExtracted)}
               />
             </ul>
           </CardContent>
@@ -128,11 +131,18 @@ export function ReceiptProcessing({
 
 type StepState = "pending" | "current" | "done" | "error"
 
-// The server does OCR and detail extraction in one request, so they finish together
-function stepState(status: ProcessingStatus, index: number): StepState {
-  if (status === "done") return "done"
+// Reading the text (/extract) finishes before extracting the details (/structure) starts
+function readingState(status: ProcessingStatus, textExtracted: boolean): StepState {
+  if (status === "done" || textExtracted) return "done"
   if (status === "error") return "error"
-  return index === 0 ? "current" : "pending"
+  return "current"
+}
+
+function detailsState(status: ProcessingStatus, textExtracted: boolean): StepState {
+  if (status === "done") return "done"
+  // A failure before the text was read leaves this step untouched
+  if (status === "error") return textExtracted ? "error" : "pending"
+  return textExtracted ? "current" : "pending"
 }
 
 function StatusRing({ status }: { status: ProcessingStatus }) {

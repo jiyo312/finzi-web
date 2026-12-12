@@ -15,6 +15,7 @@ function App() {
     isUploading,
     isExtracting,
     structured,
+    reviewOpened,
     extractStarted,
     error,
     reset,
@@ -22,7 +23,7 @@ function App() {
     handleExtract,
   } = useReceiptFlow()
 
-  if (file && structured) {
+  if (file && structured && reviewOpened) {
     return (
       <div className="mx-auto max-w-5xl p-6">
         <UploadHeader
@@ -51,7 +52,8 @@ function App() {
         />
         <ReceiptProcessing
           file={file}
-          status={isExtracting ? "processing" : "error"}
+          status={structured ? "done" : isExtracting ? "processing" : "error"}
+          textExtracted={receipt.status === "extracted" || receipt.status === "structured"}
           error={error}
           onRetry={handleExtract}
           onCancel={reset}

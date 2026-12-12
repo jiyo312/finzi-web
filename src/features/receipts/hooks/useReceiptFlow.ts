@@ -1,4 +1,4 @@
-import { useReducer, useRef } from "react"
+import { useEffect, useReducer, useRef } from "react"
 
 import {
   extractReceipt,
@@ -11,13 +11,22 @@ import {
   receiptReducer,
 } from "@/features/receipts/state/receiptReducer"
 
+// How long both processing steps stay marked done before the review form opens
+const REVIEW_DELAY_MS = 2000
+
 export function useReceiptFlow() {
   const [state, dispatch] = useReducer(receiptReducer, initialReceiptState)
   // Lets us ignore the result of an upload the user already removed
   const attempt = useRef(0)
+  // Pending timer that opens the review form after structuring succeeds
+  const reviewTimer = useRef<number | undefined>(undefined)
+
+  // Clear a pending review timer when the component using the hook unmounts
+  useEffect(() => () => window.clearTimeout(reviewTimer.current), [])
 
   function reset() {
     attempt.current += 1
+    window.clearTimeout(reviewTimer.current)
     dispatch({ type: "reset" })
   }
 
@@ -78,6 +87,11 @@ export function useReceiptFlow() {
         return
       }
       dispatch({ type: "structure_succeeded", structured: result.data })
+
+      // Keep both steps visibly done for a moment, then open the review form
+      reviewTimer.current = window.setTimeout(() => {
+        if (current === attempt.current) dispatch({ type: "review_opened" })
+      }, REVIEW_DELAY_MS)
     } catch (e) {
       if (current === attempt.current) {
         dispatch({

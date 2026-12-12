@@ -1,48 +1,64 @@
-import { useState } from "react"
-
-import { uploadReceipt } from "@/features/receipts/service/api"
+import { useReceiptFlow } from "@/features/receipts/hooks/useReceiptFlow"
 import { ReceiptDropzone } from "@/features/receipts/components/ReceiptDropzone"
 import { ReceiptPreview } from "@/features/receipts/components/ReceiptPreview"
+import { ReceiptProcessing } from "@/features/receipts/components/ReceiptProcessing"
+import {
+  UploadHeader,
+  WhatHappensNext,
+} from "@/features/receipts/components/UploadIntro"
 
 function App() {
-  const [file, setFile] = useState<File | null>(null)
-  const [isUploading, setIsUploading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [isDone, setIsDone] = useState(false)
+  const {
+    file,
+    receipt,
+    isUploading,
+    isExtracting,
+    extractStarted,
+    error,
+    reset,
+    handleFileAccepted,
+    handleExtract,
+  } = useReceiptFlow()
 
-  function reset() {
-    setFile(null)
-    setError(null)
-    setIsDone(false)
-  }
-
-  async function handleUpload(f: File) {
-    setIsUploading(true)
-    setError(null)
-    try {
-      await uploadReceipt(f)
-      setIsDone(true)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Upload failed. Please try again.")
-    } finally {
-      setIsUploading(false)
-    }
+  if (file && receipt && extractStarted) {
+    return (
+      <div className="mx-auto max-w-5xl p-6">
+        <UploadHeader
+          currentStep={2}
+          title="Processing receipt"
+          description="We're turning your receipt into organized transaction data."
+        />
+        <ReceiptProcessing
+          file={file}
+          status={
+            isExtracting ? "processing" : receipt.status === "extracted" ? "done" : "error"
+          }
+          error={error}
+          onRetry={handleExtract}
+          onCancel={reset}
+        />
+      </div>
+    )
   }
 
   return (
-    <div className="mx-auto max-w-3xl p-6">
-      {file ? (
-        <ReceiptPreview
-          file={file}
-          onRemove={reset}
-          onUpload={handleUpload}
-          isUploading={isUploading}
-          error={error}
-          isDone={isDone}
-        />
-      ) : (
-        <ReceiptDropzone onFileAccepted={setFile} />
-      )}
+    <div className="mx-auto max-w-5xl p-6">
+      <UploadHeader />
+      <div className="grid gap-5 md:grid-cols-[1.3fr_1fr]">
+        {file ? (
+          <ReceiptPreview
+            file={file}
+            receiptStatus={receipt?.status ?? null}
+            isUploading={isUploading}
+            error={error}
+            onRemove={reset}
+            onExtract={handleExtract}
+          />
+        ) : (
+          <ReceiptDropzone onFileAccepted={handleFileAccepted} />
+        )}
+        <WhatHappensNext />
+      </div>
     </div>
   )
 }

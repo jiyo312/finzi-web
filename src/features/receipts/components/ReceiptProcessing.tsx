@@ -1,0 +1,184 @@
+import { useEffect, useState } from "react"
+import { Check, FileText, Info, Loader2, TriangleAlert } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { cn } from "@/lib/utils"
+
+export type ProcessingStatus = "processing" | "done" | "error"
+
+type ReceiptProcessingProps = {
+  file: File
+  status: ProcessingStatus
+  error?: string | null
+  onRetry: () => void
+  onCancel: () => void
+}
+
+export function ReceiptProcessing({
+  file,
+  status,
+  error,
+  onRetry,
+  onCancel,
+}: ReceiptProcessingProps) {
+  const isImage = file.type.startsWith("image/")
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+
+  useEffect(() => {
+    const url = URL.createObjectURL(file)
+    setPreviewUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
+
+  return (
+    <div className="space-y-5">
+      <Card className="p-3">
+        <CardContent className="px-3 py-6">
+          <div className="flex items-center gap-6">
+            <StatusRing status={status} />
+            <div>
+              {status === "processing" && (
+                <>
+                  <h2 className="text-xl font-bold">Extracting receipt details...</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Our AI is reading your receipt and extracting useful information.
+                    This will only take a few seconds.
+                  </p>
+                </>
+              )}
+              {status === "done" && (
+                <>
+                  <h2 className="text-xl font-bold">Receipt details extracted</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    We found the merchant, date, total and line items. Review the
+                    results before saving.
+                  </p>
+                </>
+              )}
+              {status === "error" && (
+                <>
+                  <h2 className="text-xl font-bold">We couldn't read this receipt</h2>
+                  <p role="alert" className="mt-1 text-sm text-destructive">
+                    {error ?? "Something went wrong. Please try again."}
+                  </p>
+                  <div className="mt-3 flex gap-2">
+                    <Button type="button" size="sm" onClick={onRetry}>
+                      Try again
+                    </Button>
+                    <Button type="button" size="sm" variant="outline" onClick={onCancel}>
+                      Choose another receipt
+                    </Button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+          {status === "processing" && (
+            <div className="mt-5 flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-3 text-xs text-blue-900/80">
+              <Info className="size-3.5 flex-none" aria-hidden />
+              Keep this page open while we process your receipt.
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-5 md:grid-cols-2">
+        <Card className="p-3">
+          <CardContent className="px-3 py-3">
+            <h2 className="mb-4 text-base font-semibold">Uploaded receipt</h2>
+            <div className="flex h-80 items-center justify-center overflow-hidden rounded-xl border bg-muted/40">
+              {previewUrl && isImage ? (
+                <img
+                  src={previewUrl}
+                  alt={`Preview of ${file.name}`}
+                  className="h-full w-full object-contain"
+                />
+              ) : (
+                <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+                  <FileText className="size-8" aria-hidden />
+                  {file.name}
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="p-3">
+          <CardContent className="px-3 py-3">
+            <h2 className="mb-4 text-base font-semibold">Processing steps</h2>
+            <ul className="space-y-5">
+              <Step
+                title="Reading text from receipt"
+                detail="OCR"
+                state={stepState(status, 0)}
+              />
+              <Step
+                title="Extracting key details"
+                detail="Merchant, date, items and amounts"
+                state={stepState(status, 1)}
+              />
+            </ul>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  )
+}
+
+type StepState = "pending" | "current" | "done" | "error"
+
+// The server does OCR and detail extraction in one request, so they finish together
+function stepState(status: ProcessingStatus, index: number): StepState {
+  if (status === "done") return "done"
+  if (status === "error") return "error"
+  return index === 0 ? "current" : "pending"
+}
+
+function StatusRing({ status }: { status: ProcessingStatus }) {
+  return (
+    <div
+      className={cn(
+        "flex size-20 flex-none items-center justify-center rounded-full border-[6px]",
+        status === "processing" && "border-blue-100 text-blue-600",
+        status === "done" && "border-emerald-500 text-blue-600",
+        status === "error" && "border-destructive/30 text-destructive"
+      )}
+    >
+      {status === "processing" && <Loader2 className="size-8 animate-spin" aria-hidden />}
+      {status === "done" && <Check className="size-8" aria-hidden />}
+      {status === "error" && <TriangleAlert className="size-8" aria-hidden />}
+    </div>
+  )
+}
+
+function Step({
+  title,
+  detail,
+  state,
+}: {
+  title: string
+  detail: string
+  state: StepState
+}) {
+  return (
+    <li className="flex gap-3">
+      <span
+        className={cn(
+          "flex size-6 flex-none items-center justify-center rounded-full border-2 border-border text-white",
+          state === "done" && "border-emerald-500 bg-emerald-500",
+          state === "current" && "border-blue-400 text-blue-500",
+          state === "error" && "border-destructive/40 text-destructive"
+        )}
+      >
+        {state === "done" && <Check className="size-3.5" aria-hidden />}
+        {state === "current" && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
+        {state === "error" && <TriangleAlert className="size-3" aria-hidden />}
+      </span>
+      <div>
+        <p className="text-sm font-semibold">{title}</p>
+        <p className="text-xs text-muted-foreground">{detail}</p>
+      </div>
+    </li>
+  )
+}

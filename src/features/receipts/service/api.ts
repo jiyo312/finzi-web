@@ -8,6 +8,59 @@ export type UploadedReceipt = {
   size: number
 }
 
+export type ReceiptStatus = "uploaded" | "extracted" | "failed"
+
+export type ReceiptDetail = {
+  id: string
+  key: string
+  status: ReceiptStatus
+  extracted_data: Record<string, unknown> | null
+  created_at: string | null
+}
+
+export async function getReceipt(id: string): Promise<ReceiptDetail> {
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}/api/v1/receipts/${id}`)
+  } catch {
+    throw new Error("Can't reach the server. Please try again.")
+  }
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => null)
+    throw new Error(
+      typeof error?.detail === "string" ? error.detail : "Couldn't load the receipt."
+    )
+  }
+
+  return response.json()
+}
+
+export type ReceiptExtraction = {
+  id: string
+  status: ReceiptStatus
+  text: string
+}
+
+// Runs OCR and the LLM on the server; this can take several seconds
+export async function extractReceipt(id: string): Promise<ReceiptExtraction> {
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}/api/v1/receipts/${id}/extract`, { method: "POST" })
+  } catch {
+    throw new Error("Can't reach the server. Please try again.")
+  }
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => null)
+    throw new Error(
+      typeof error?.detail === "string" ? error.detail : "Extraction failed. Please try again."
+    )
+  }
+
+  return response.json()
+}
+
 export async function uploadReceipt(file: File): Promise<UploadedReceipt> {
   const body = new FormData()
   body.append("file", file)

@@ -90,7 +90,7 @@ export function ReceiptProcessing({
         <Card className="p-3">
           <CardContent className="px-3 py-3">
             <h2 className="mb-4 text-base font-semibold">Uploaded receipt</h2>
-            <div className="flex h-80 items-center justify-center overflow-hidden rounded-xl border bg-muted/40">
+            <div className="relative flex h-80 items-center justify-center overflow-hidden rounded-xl border bg-muted/40">
               {previewUrl && isImage ? (
                 <img
                   src={previewUrl}
@@ -103,6 +103,7 @@ export function ReceiptProcessing({
                   {file.name}
                 </div>
               )}
+              {status === "processing" && <ScanLine />}
             </div>
           </CardContent>
         </Card>
@@ -143,6 +144,21 @@ function detailsState(status: ProcessingStatus, textExtracted: boolean): StepSta
   // A failure before the text was read leaves this step untouched
   if (status === "error") return textExtracted ? "error" : "pending"
   return textExtracted ? "current" : "pending"
+}
+
+// A glowing line that sweeps down the preview while the receipt is being read.
+// Hidden for users who ask the OS to reduce motion.
+function ScanLine() {
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 top-0 animate-receipt-scan motion-reduce:hidden"
+    >
+      {/* Soft blue trail above the line, so it reads as having just scanned that area */}
+      <div className="h-16 -translate-y-full bg-gradient-to-b from-transparent to-blue-500/20" />
+      <div className="h-0.5 -translate-y-16 bg-blue-500 shadow-[0_0_12px_2px_rgb(59_130_246_/_0.6)]" />
+    </div>
+  )
 }
 
 function StatusRing({ status }: { status: ProcessingStatus }) {

@@ -60,10 +60,11 @@ export function receiptReducer(
         error: null,
       }
     case "extract_succeeded":
+      // Keep isExtracting true: /structure runs next, and the processing screen
+      // must keep showing progress until it finishes or fails
       return {
         ...state,
         receipt: state.receipt && { ...state.receipt, status: action.status },
-        isExtracting: false,
       }
     case "structure_succeeded":
       return {

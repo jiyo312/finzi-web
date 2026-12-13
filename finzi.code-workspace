@@ -8,7 +8,12 @@
 		},
 		{
 			"path": "../infrastructure"
+		},
+		{
+			"path": "../docs"
 		}
 	],
-	"settings": {}
+	"settings": {
+		"typescript.autoClosingTags": false
+	}
 }

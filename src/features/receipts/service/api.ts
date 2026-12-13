@@ -41,6 +41,44 @@ export async function getReceipt(id: string): Promise<ReceiptDetail> {
   return response.json()
 }
 
+// Receipts, newest first. The API returns at most `limit` (1 to 200) from `offset`.
+export async function listReceipts(limit = 50, offset = 0): Promise<ReceiptDetail[]> {
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}/api/v1/receipts?limit=${limit}&offset=${offset}`)
+  } catch {
+    throw new Error("Can't reach the server. Please try again.")
+  }
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => null)
+    throw new Error(
+      typeof error?.detail === "string" ? error.detail : "Couldn't load the receipts."
+    )
+  }
+
+  return response.json()
+}
+
+// Transactions with their items, newest first
+export async function listTransactions(limit = 50, offset = 0): Promise<Transaction[]> {
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}/api/v1/transactions?limit=${limit}&offset=${offset}`)
+  } catch {
+    throw new Error("Can't reach the server. Please try again.")
+  }
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => null)
+    throw new Error(
+      typeof error?.detail === "string" ? error.detail : "Couldn't load the transactions."
+    )
+  }
+
+  return response.json()
+}
+
 export type ReceiptExtraction = {
   id: string
   status: ReceiptStatus

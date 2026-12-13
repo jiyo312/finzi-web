@@ -105,14 +105,14 @@ export function useReceiptFlow() {
   }
 
   // Confirming the review: POST /transactions with the edited values.
-  // On success the flow resets so the user can upload the next receipt.
+  // On success savedTransaction is set, which the screen shows as the success step.
   async function handleConfirm(values: StructuredReceipt) {
     const { receipt } = state
     if (!receipt || state.isSaving) return
     const current = attempt.current
     dispatch({ type: "save_started" })
     try {
-      await createTransaction({
+      const transaction = await createTransaction({
         receipt_id: receipt.id,
         merchant: values.merchant,
         transaction_date: values.transaction_date,
@@ -124,7 +124,8 @@ export function useReceiptFlow() {
           amount: item.amount,
         })),
       })
-      if (current === attempt.current) reset()
+      // Show the success screen; the user calls reset to start the next receipt
+      if (current === attempt.current) dispatch({ type: "save_succeeded", transaction })
     } catch (e) {
       if (current === attempt.current) {
         dispatch({

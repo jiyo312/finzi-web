@@ -1,4 +1,8 @@
-import type { ReceiptDetail, StructuredReceipt } from "@/features/receipts/service/api"
+import type {
+  ReceiptDetail,
+  StructuredReceipt,
+  Transaction,
+} from "@/features/receipts/service/api"
 
 export type ReceiptState = {
   file: File | null
@@ -15,6 +19,8 @@ export type ReceiptState = {
   extractStarted: boolean
   // True while the confirmed transaction is being saved
   isSaving: boolean
+  // The transaction the API saved; set once the user's confirmation succeeds
+  savedTransaction: Transaction | null
   error: string | null
 }
 
@@ -29,6 +35,7 @@ export type ReceiptAction =
   | { type: "extract_failed"; error: string }
   | { type: "review_opened" }
   | { type: "save_started" }
+  | { type: "save_succeeded"; transaction: Transaction }
   | { type: "save_failed"; error: string }
   | { type: "reset" }
 
@@ -41,6 +48,7 @@ export const initialReceiptState: ReceiptState = {
   reviewOpened: false,
   extractStarted: false,
   isSaving: false,
+  savedTransaction: null,
   error: null,
 }
 
@@ -98,6 +106,8 @@ export function receiptReducer(
       return { ...state, reviewOpened: true }
     case "save_started":
       return { ...state, isSaving: true, error: null }
+    case "save_succeeded":
+      return { ...state, isSaving: false, savedTransaction: action.transaction }
     case "save_failed":
       // The review form stays open with the user's edits so they can retry
       return { ...state, isSaving: false, error: action.error }

@@ -3,6 +3,7 @@ import { ReceiptDropzone } from "@/features/receipts/components/ReceiptDropzone"
 import { ReceiptPreview } from "@/features/receipts/components/ReceiptPreview"
 import { ReceiptReview } from "@/features/receipts/components/ReceiptReview"
 import { ReceiptProcessing } from "@/features/receipts/components/ReceiptProcessing"
+import { ReceiptSaved } from "@/features/receipts/components/ReceiptSaved"
 import {
   UploadHeader,
   WhatHappensNext,
@@ -18,12 +19,27 @@ function App() {
     reviewOpened,
     extractStarted,
     isSaving,
+    savedTransaction,
     error,
     reset,
     handleFileAccepted,
     handleExtract,
     handleConfirm,
   } = useReceiptFlow()
+
+  if (savedTransaction) {
+    return (
+      <div className="mx-auto max-w-5xl p-6">
+        <UploadHeader
+          // Past the last step, so all three steps show as done
+          currentStep={4}
+          title="Transaction saved"
+          description="Your receipt details were saved as a transaction."
+        />
+        <ReceiptSaved transaction={savedTransaction} onDone={reset} />
+      </div>
+    )
+  }
 
   if (file && structured && reviewOpened) {
     return (

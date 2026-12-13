@@ -1,4 +1,7 @@
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000"
+// Empty by default, so requests go to the page's own origin ("/api/...").
+// In development the Vite proxy (vite.config.ts) forwards them to the API, which also
+// works from other devices on the network. Set VITE_API_URL to call an API directly.
+const API_URL = import.meta.env.VITE_API_URL ?? ""
 
 export type UploadedReceipt = {
   id: string

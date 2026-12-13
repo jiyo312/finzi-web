@@ -59,6 +59,10 @@ export function ReceiptSaved({ transaction, onDone }: ReceiptSavedProps) {
               </dt>
               <dd className="text-sm font-semibold">{transaction.transaction_date}</dd>
             </div>
+            <div>
+              <dt className="text-xs font-semibold text-muted-foreground">Category</dt>
+              <dd className="text-sm font-semibold">{transaction.category_name}</dd>
+            </div>
           </dl>
 
           <ul className="mt-5 divide-y text-sm">

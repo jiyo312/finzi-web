@@ -1,3 +1,5 @@
+import type { Category } from "@/features/categories/service/api"
+
 // Empty by default, so requests go to the page's own origin ("/api/...").
 // In development the Vite proxy (vite.config.ts) forwards them to the API, which also
 // works from other devices on the network. Set VITE_API_URL to call an API directly.
@@ -111,6 +113,8 @@ export type TransactionCreate = {
 export type Transaction = {
   id: string
   receipt_id: string
+  category_id: Category["id"]
+  category_name: Category["name"]
   merchant: string
   transaction_date: string
   // Decimals arrive as strings; the server derives the total from the items

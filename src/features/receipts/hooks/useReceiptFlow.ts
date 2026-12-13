@@ -1,10 +1,12 @@
 import { useEffect, useReducer, useRef } from "react"
 
 import {
+  createTransaction,
   extractReceipt,
   getReceipt,
   structureReceipt,
   uploadReceipt,
+  type StructuredReceipt,
 } from "@/features/receipts/service/api"
 import {
   initialReceiptState,
@@ -102,5 +104,36 @@ export function useReceiptFlow() {
     }
   }
 
-  return { ...state, reset, handleFileAccepted, handleExtract }
+  // Confirming the review: POST /transactions with the edited values.
+  // On success the flow resets so the user can upload the next receipt.
+  async function handleConfirm(values: StructuredReceipt) {
+    const { receipt } = state
+    if (!receipt || state.isSaving) return
+    const current = attempt.current
+    dispatch({ type: "save_started" })
+    try {
+      await createTransaction({
+        receipt_id: receipt.id,
+        merchant: values.merchant,
+        transaction_date: values.transaction_date,
+        // amount is the reviewed line total and is stored as sent. A null quantity is
+        // left for the API to handle, which also derives the unit price and the total.
+        items: values.items.map((item) => ({
+          item_name: item.name,
+          quantity: item.quantity,
+          amount: item.amount,
+        })),
+      })
+      if (current === attempt.current) reset()
+    } catch (e) {
+      if (current === attempt.current) {
+        dispatch({
+          type: "save_failed",
+          error: e instanceof Error ? e.message : "Couldn't save the transaction. Please try again.",
+        })
+      }
+    }
+  }
+
+  return { ...state, reset, handleFileAccepted, handleExtract, handleConfirm }
 }

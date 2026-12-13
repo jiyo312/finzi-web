@@ -17,10 +17,12 @@ function App() {
     structured,
     reviewOpened,
     extractStarted,
+    isSaving,
     error,
     reset,
     handleFileAccepted,
     handleExtract,
+    handleConfirm,
   } = useReceiptFlow()
 
   if (file && structured && reviewOpened) {
@@ -34,10 +36,19 @@ function App() {
         <ReceiptReview
           file={file}
           data={structured}
-          // TODO: persist the confirmed values once a save endpoint exists
-          onConfirm={() => {}}
+          onConfirm={handleConfirm}
           onCancel={reset}
-        />
+          isSaving={isSaving}
+          error={error}
+        >
+          <ReceiptReview.Preview />
+          <ReceiptReview.Details>
+            <ReceiptReview.Title>Transaction details</ReceiptReview.Title>
+            <ReceiptReview.Fields />
+            <ReceiptReview.Items />
+            <ReceiptReview.Actions />
+          </ReceiptReview.Details>
+        </ReceiptReview>
       </div>
     )
   }

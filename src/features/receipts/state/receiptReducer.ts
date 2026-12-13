@@ -13,6 +13,8 @@ export type ReceiptState = {
   reviewOpened: boolean
   // Whether the user has clicked "Extract receipt details" (shows the processing screen)
   extractStarted: boolean
+  // True while the confirmed transaction is being saved
+  isSaving: boolean
   error: string | null
 }
 
@@ -26,6 +28,8 @@ export type ReceiptAction =
   | { type: "structure_failed"; error: string }
   | { type: "extract_failed"; error: string }
   | { type: "review_opened" }
+  | { type: "save_started" }
+  | { type: "save_failed"; error: string }
   | { type: "reset" }
 
 export const initialReceiptState: ReceiptState = {
@@ -36,6 +40,7 @@ export const initialReceiptState: ReceiptState = {
   structured: null,
   reviewOpened: false,
   extractStarted: false,
+  isSaving: false,
   error: null,
 }
 
@@ -91,6 +96,11 @@ export function receiptReducer(
       }
     case "review_opened":
       return { ...state, reviewOpened: true }
+    case "save_started":
+      return { ...state, isSaving: true, error: null }
+    case "save_failed":
+      // The review form stays open with the user's edits so they can retry
+      return { ...state, isSaving: false, error: action.error }
     case "reset":
       return initialReceiptState
   }

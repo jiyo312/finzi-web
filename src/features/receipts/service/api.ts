@@ -68,7 +68,8 @@ export type StructuredReceipt = {
   merchant: string
   transaction_date: string
   total_amount: number
-  items: { name: string; amount: number }[]
+  // quantity is null when the receipt doesn't print one; amount is the line total
+  items: { name: string; quantity: number | null; amount: number }[]
 }
 
 export type ReceiptStructure = {
@@ -92,6 +93,54 @@ export async function structureReceipt(id: string): Promise<ReceiptStructure> {
     const error = await response.json().catch(() => null)
     throw new Error(
       typeof error?.detail === "string" ? error.detail : "Structuring failed. Please try again."
+    )
+  }
+
+  return response.json()
+}
+
+export type TransactionCreate = {
+  receipt_id: string
+  merchant: string
+  // ISO date, "YYYY-MM-DD"
+  transaction_date: string
+  // quantity is optional; the API saves a missing one as 1 and derives the unit price
+  items: { item_name: string; quantity: number | null; amount: number }[]
+}
+
+export type Transaction = {
+  id: string
+  receipt_id: string
+  merchant: string
+  transaction_date: string
+  // Decimals arrive as strings; the server derives the total from the items
+  total_amount: string
+  items: {
+    id: string
+    item_name: string
+    quantity: string
+    unit_price: string
+    amount: string
+  }[]
+}
+
+export async function createTransaction(body: TransactionCreate): Promise<Transaction> {
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}/api/v1/transactions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+  } catch {
+    throw new Error("Can't reach the server. Please try again.")
+  }
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => null)
+    // FastAPI validation errors (422) send a list in `detail`, not a string
+    throw new Error(
+      typeof error?.detail === "string" ? error.detail : "Couldn't save the transaction. Please try again."
     )
   }
 

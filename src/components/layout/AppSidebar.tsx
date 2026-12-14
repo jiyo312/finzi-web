@@ -1,5 +1,6 @@
-import { ArrowLeftRight, ReceiptText, Sparkles } from "lucide-react"
+import { Sparkles } from "lucide-react"
 
+import { isActive, NAV_ITEMS } from "@/components/layout/nav"
 import {
   Sidebar,
   SidebarContent,
@@ -10,42 +11,29 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarRail,
 } from "@/components/ui/sidebar"
 import { Link } from "@/lib/router"
-
-type NavItem = {
-  to: string
-  label: string
-  icon: typeof ReceiptText
-}
-
-// The menu: the two lists. Adding a receipt is the "Add receipt" button on each page.
-const NAV_ITEMS: NavItem[] = [
-  { to: "/transactions", label: "Transactions", icon: ArrowLeftRight },
-  { to: "/receipts", label: "Receipts", icon: ReceiptText },
-]
-
-function isActive(path: string, to: string) {
-  return path === to || path.startsWith(`${to}/`)
-}
 
 type AppSidebarProps = {
   // The current path, used to mark the active menu item
   path: string
 }
 
-// The app's side menu, built on the shadcn sidebar. It collapses to icons on desktop
-// (Ctrl/Cmd + B or the rail) and becomes a drawer on mobile.
+// The app's side menu, built on the shadcn sidebar. It is always open at full width. It is
+// only used on desktop; tablets and phones use the bottom menu instead.
 export function AppSidebar({ path }: AppSidebarProps) {
   return (
-    <Sidebar collapsible="icon">
+    // collapsible="none" is a plain column with no collapse mode, so it needs its own
+    // fixed position and a border; the page content gets its left margin from the wrapper
+    <Sidebar
+      collapsible="none"
+      className="fixed inset-y-0 left-0 z-10 h-svh border-r"
+    >
       <SidebarHeader className="p-4 pb-6">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               size="lg"
-              tooltip="Finzi"
               render={<Link to="/transactions" />}
               className="h-auto gap-2.5 p-1 hover:bg-transparent"
             >
@@ -76,7 +64,6 @@ export function AppSidebar({ path }: AppSidebarProps) {
                   <SidebarMenuItem key={to}>
                     <SidebarMenuButton
                       isActive={active}
-                      tooltip={label}
                       render={<Link to={to} aria-current={active ? "page" : undefined} />}
                       className="h-11 gap-3 rounded-xl px-3.5 font-semibold text-[#46536d] hover:bg-[#eaf2ff] hover:text-[#1765df] data-active:bg-[#eaf2ff] data-active:text-[#1765df] [&_svg]:size-5"
                     >
@@ -91,7 +78,7 @@ export function AppSidebar({ path }: AppSidebarProps) {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="p-4 group-data-[collapsible=icon]:hidden">
+      <SidebarFooter className="p-4">
         <div className="rounded-2xl bg-[#f0f5ff] p-[17px] text-center text-xs leading-normal text-[#284c89]">
           <strong className="mb-1.5 flex items-center justify-center gap-1.5 text-[13px]">
             <Sparkles className="size-3.5" aria-hidden />
@@ -100,8 +87,6 @@ export function AppSidebar({ path }: AppSidebarProps) {
           A healthier you.
         </div>
       </SidebarFooter>
-
-      <SidebarRail />
     </Sidebar>
   )
 }

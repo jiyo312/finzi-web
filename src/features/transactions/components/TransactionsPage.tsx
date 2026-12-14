@@ -1,6 +1,8 @@
 import { Plus } from "lucide-react"
+import { useMemo } from "react"
 
 import { DataState } from "@/components/layout/DataState"
+import { ListRow, MonthSection } from "@/components/layout/MobileList"
 import { PageHeader } from "@/components/layout/PageHeader"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -12,8 +14,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { categoryIcon } from "@/features/categories/icons"
 import { listTransactions } from "@/features/receipts/service/api"
 import { formatAmount, formatDate } from "@/lib/format"
+import { groupByMonth, monthOfDate } from "@/lib/groupByMonth"
 import { Link } from "@/lib/router"
 import { cn } from "@/lib/utils"
 import { useAsyncList } from "@/lib/useAsyncList"
@@ -23,6 +27,12 @@ const loadTransactions = () => listTransactions()
 
 export function TransactionsPage() {
   const { items, isLoading, error, reload } = useAsyncList(loadTransactions)
+
+  // Used on tablets and phones, where the list is split under month headings
+  const groups = useMemo(
+    () => groupByMonth(items, (t) => monthOfDate(t.transaction_date)),
+    [items]
+  )
 
   return (
     <>
@@ -44,14 +54,15 @@ export function TransactionsPage() {
         }
       />
 
-      <Card className="p-0">
-        <DataState
-          isLoading={isLoading}
-          error={error}
-          isEmpty={items.length === 0}
-          emptyMessage="No transactions yet. Add a receipt to create your first one."
-          onRetry={reload}
-        >
+      <DataState
+        isLoading={isLoading}
+        error={error}
+        isEmpty={items.length === 0}
+        emptyMessage="No transactions yet. Add a receipt to create your first one."
+        onRetry={reload}
+      >
+        {/* Desktop (lg and up): one table. Below lg, the rows grouped by month. */}
+        <Card className="hidden p-0 lg:flex">
           <Table className="min-w-[600px]">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
@@ -86,7 +97,7 @@ export function TransactionsPage() {
                     {formatAmount(transaction.total_amount)}
                   </TableCell>
                   <TableCell className="py-4 pr-4">
-                    <span className="rounded-full bg-[#eef4ff] px-2.5 py-1 text-[11px] font-bold text-[#3569b7]">
+                    <span className="inline-block rounded-full bg-[#eef4ff] px-2.5 py-1 text-[11px] font-bold text-[#3569b7]">
                       Receipt
                     </span>
                   </TableCell>
@@ -94,8 +105,24 @@ export function TransactionsPage() {
               ))}
             </TableBody>
           </Table>
-        </DataState>
-      </Card>
+        </Card>
+
+        <div className="mx-auto max-w-2xl lg:hidden">
+          {groups.map((group) => (
+            <MonthSection key={group.key} label={group.label}>
+              {group.items.map((transaction) => (
+                <ListRow
+                  key={transaction.id}
+                  icon={categoryIcon(transaction.category_name)}
+                  title={transaction.merchant}
+                  subtitle={`${formatDate(transaction.transaction_date)} · ${transaction.category_name}`}
+                  trailing={formatAmount(transaction.total_amount)}
+                />
+              ))}
+            </MonthSection>
+          ))}
+        </div>
+      </DataState>
     </>
   )
 }

@@ -1,6 +1,8 @@
-import { Plus } from "lucide-react"
+import { CircleCheck, Clock, Plus, ReceiptText, TriangleAlert, type LucideIcon } from "lucide-react"
+import { useMemo } from "react"
 
 import { DataState } from "@/components/layout/DataState"
+import { ListRow, MonthSection } from "@/components/layout/MobileList"
 import { PageHeader } from "@/components/layout/PageHeader"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -14,6 +16,7 @@ import {
 } from "@/components/ui/table"
 import { listReceipts, type ReceiptDetail, type ReceiptStatus } from "@/features/receipts/service/api"
 import { formatAmount, formatDate, formatTimestamp } from "@/lib/format"
+import { groupByMonth, monthOfTimestamp } from "@/lib/groupByMonth"
 import { Link } from "@/lib/router"
 import { cn } from "@/lib/utils"
 import { useAsyncList } from "@/lib/useAsyncList"
@@ -28,8 +31,29 @@ const STATUS_LABEL: Record<ReceiptStatus, string> = {
   failed: "Failed",
 }
 
+// The icon of a receipt's row on tablets and phones, and its color
+const STATUS_ICON: Record<ReceiptStatus, LucideIcon> = {
+  uploaded: ReceiptText,
+  extracted: Clock,
+  structured: CircleCheck,
+  failed: TriangleAlert,
+}
+
+const STATUS_ICON_CLASS: Record<ReceiptStatus, string | undefined> = {
+  uploaded: "bg-muted text-muted-foreground",
+  extracted: "bg-muted text-muted-foreground",
+  structured: undefined,
+  failed: "bg-destructive/10 text-destructive",
+}
+
 export function ReceiptsPage() {
   const { items, isLoading, error, reload } = useAsyncList(loadReceipts)
+
+  // Used on tablets and phones, where the list is split under month headings
+  const groups = useMemo(
+    () => groupByMonth(items, (r) => monthOfTimestamp(r.created_at)),
+    [items]
+  )
 
   return (
     <>
@@ -51,14 +75,15 @@ export function ReceiptsPage() {
         }
       />
 
-      <Card className="p-0">
-        <DataState
-          isLoading={isLoading}
-          error={error}
-          isEmpty={items.length === 0}
-          emptyMessage="No receipts yet. Upload one to get started."
-          onRetry={reload}
-        >
+      <DataState
+        isLoading={isLoading}
+        error={error}
+        isEmpty={items.length === 0}
+        emptyMessage="No receipts yet. Upload one to get started."
+        onRetry={reload}
+      >
+        {/* Desktop (lg and up): one table. Below lg, the rows grouped by month. */}
+        <Card className="hidden p-0 lg:flex">
           <Table className="min-w-[600px]">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
@@ -93,8 +118,25 @@ export function ReceiptsPage() {
               ))}
             </TableBody>
           </Table>
-        </DataState>
-      </Card>
+        </Card>
+
+        <div className="mx-auto max-w-2xl lg:hidden">
+          {groups.map((group) => (
+            <MonthSection key={group.key} label={group.label}>
+              {group.items.map((receipt) => (
+                <ListRow
+                  key={receipt.id}
+                  icon={STATUS_ICON[receipt.status]}
+                  iconClassName={STATUS_ICON_CLASS[receipt.status]}
+                  title={receiptTitle(receipt)}
+                  subtitle={`${formatTimestamp(receipt.created_at)} · ${STATUS_LABEL[receipt.status]}`}
+                  trailing={receiptAmount(receipt)}
+                />
+              ))}
+            </MonthSection>
+          ))}
+        </div>
+      </DataState>
     </>
   )
 }
@@ -119,7 +161,7 @@ function StatusPill({ status }: { status: ReceiptStatus }) {
   return (
     <span
       className={cn(
-        "rounded-full px-2.5 py-1 text-[11px] font-bold",
+        "inline-block self-start rounded-full px-2.5 py-1 text-[11px] font-bold",
         status === "structured" && "bg-[#eef4ff] text-[#3569b7]",
         status === "failed" && "bg-destructive/10 text-destructive",
         (status === "uploaded" || status === "extracted") && "bg-muted text-muted-foreground"

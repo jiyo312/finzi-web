@@ -12,7 +12,3 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/transactions", label: "Transactions", icon: ArrowLeftRight },
   { to: "/receipts", label: "Receipts", icon: ReceiptText },
 ]
-
-export function isActive(path: string, to: string) {
-  return path === to || path.startsWith(`${to}/`)
-}

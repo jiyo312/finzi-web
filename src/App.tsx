@@ -1,19 +1,34 @@
+import { lazy } from "react"
+import { Navigate, Route, Routes } from "react-router"
+
 import { AppLayout } from "@/components/layout/AppLayout"
-import { ReceiptsPage } from "@/features/receipts/components/ReceiptsPage"
 import { UploadPage } from "@/features/receipts/components/UploadPage"
-import { TransactionsPage } from "@/features/transactions/components/TransactionsPage"
-import { usePath } from "@/lib/navigation"
+
+// The two list pages are loaded when first visited, not with the rest of the app. They
+// use named exports, so each import is mapped to the default export lazy() expects.
+const TransactionsPage = lazy(() =>
+  import("@/features/transactions/components/TransactionsPage").then((module) => ({
+    default: module.TransactionsPage,
+  }))
+)
+const ReceiptsPage = lazy(() =>
+  import("@/features/receipts/components/ReceiptsPage").then((module) => ({
+    default: module.ReceiptsPage,
+  }))
+)
 
 function App() {
-  const path = usePath()
-
   return (
-    <AppLayout path={path}>
-      {path === "/upload" && <UploadPage />}
-      {path === "/receipts" && <ReceiptsPage />}
-      {/* Transactions is the home page, and also what unknown paths show */}
-      {path !== "/upload" && path !== "/receipts" && <TransactionsPage />}
-    </AppLayout>
+    <Routes>
+      {/* AppLayout draws the menu and top bar around whichever page matches */}
+      <Route element={<AppLayout />}>
+        <Route path="/transactions" element={<TransactionsPage />} />
+        <Route path="/receipts" element={<ReceiptsPage />} />
+        <Route path="/upload" element={<UploadPage />} />
+        {/* Transactions is the home page, and also what unknown paths show */}
+        <Route path="*" element={<Navigate to="/transactions" replace />} />
+      </Route>
+    </Routes>
   )
 }
 

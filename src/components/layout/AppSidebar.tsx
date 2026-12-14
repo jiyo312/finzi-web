@@ -1,6 +1,7 @@
 import { Sparkles } from "lucide-react"
+import { Link, NavLink } from "react-router"
 
-import { isActive, NAV_ITEMS } from "@/components/layout/nav"
+import { NAV_ITEMS } from "@/components/layout/nav"
 import {
   Sidebar,
   SidebarContent,
@@ -12,16 +13,10 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { Link } from "@/lib/router"
-
-type AppSidebarProps = {
-  // The current path, used to mark the active menu item
-  path: string
-}
 
 // The app's side menu, built on the shadcn sidebar. It is always open at full width. It is
 // only used on desktop; tablets and phones use the bottom menu instead.
-export function AppSidebar({ path }: AppSidebarProps) {
+export function AppSidebar() {
   return (
     // collapsible="none" is a plain column with no collapse mode, so it needs its own
     // fixed position and a border; the page content gets its left margin from the wrapper
@@ -58,21 +53,18 @@ export function AppSidebar({ path }: AppSidebarProps) {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
-                const active = isActive(path, to)
-                return (
-                  <SidebarMenuItem key={to}>
-                    <SidebarMenuButton
-                      isActive={active}
-                      render={<Link to={to} aria-current={active ? "page" : undefined} />}
-                      className="h-11 gap-3 rounded-xl px-3.5 font-semibold text-[#46536d] hover:bg-[#eaf2ff] hover:text-[#1765df] data-active:bg-[#eaf2ff] data-active:text-[#1765df] [&_svg]:size-5"
-                    >
-                      <Icon aria-hidden />
-                      <span>{label}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                )
-              })}
+              {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+                <SidebarMenuItem key={to}>
+                  {/* NavLink marks the current page's link with aria-current="page" */}
+                  <SidebarMenuButton
+                    render={<NavLink to={to} />}
+                    className="h-11 gap-3 rounded-xl px-3.5 font-semibold text-[#46536d] hover:bg-[#eaf2ff] hover:text-[#1765df] aria-[current=page]:bg-[#eaf2ff] aria-[current=page]:text-[#1765df] [&_svg]:size-5"
+                  >
+                    <Icon aria-hidden />
+                    <span>{label}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

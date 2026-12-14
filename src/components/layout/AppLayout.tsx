@@ -1,15 +1,12 @@
 import { ChevronDown } from "lucide-react"
+import { Suspense } from "react"
+import { Outlet } from "react-router"
 
 import { AppSidebar } from "@/components/layout/AppSidebar"
 import { BottomNav } from "@/components/layout/BottomNav"
+import { PageFallback } from "@/components/layout/PageFallback"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { useIsDesktop } from "@/lib/useMediaQuery"
-
-type AppLayoutProps = {
-  // The current path, used to mark the active menu item
-  path: string
-  children: React.ReactNode
-}
 
 // The top bar with the profile, the same on every screen size
 function TopBar() {
@@ -36,18 +33,22 @@ const MAIN_CLASS =
 // The app shell from the finora mockup. On desktop (1024px and up) the menu is a fixed
 // sidebar on the left. On tablets and phones it is a bar at the bottom of the screen.
 // The top bar and the page headers are the same on every size.
-export function AppLayout({ path, children }: AppLayoutProps) {
+export function AppLayout() {
   const isDesktop = useIsDesktop()
-  // "/" shows the transactions page, so mark its menu item active
-  const activePath = path === "/" ? "/transactions" : path
+  // The current page. Lazy pages show the fallback while they load, with the menu in place.
+  const page = (
+    <Suspense fallback={<PageFallback />}>
+      <Outlet />
+    </Suspense>
+  )
 
   if (!isDesktop) {
     return (
       <div className="min-h-screen bg-[#f7f9fd]">
         <TopBar />
         {/* Extra bottom padding, so the bottom menu doesn't cover the end of the page */}
-        <main className={`${MAIN_CLASS} pb-28`}>{children}</main>
-        <BottomNav path={activePath} />
+        <main className={`${MAIN_CLASS} pb-28`}>{page}</main>
+        <BottomNav />
       </div>
     )
   }
@@ -55,12 +56,12 @@ export function AppLayout({ path, children }: AppLayoutProps) {
   return (
     // SidebarProvider supplies the sidebar's width (--sidebar-width) and its styles
     <SidebarProvider>
-      <AppSidebar path={activePath} />
+      <AppSidebar />
       {/* The sidebar is fixed, so leave a margin its width. min-w-0 lets the page shrink
           below its content, so long text wraps and doesn't widen it. */}
       <div className="ml-(--sidebar-width) min-h-svh min-w-0 flex-1 bg-[#f7f9fd]">
         <TopBar />
-        <main className={MAIN_CLASS}>{children}</main>
+        <main className={MAIN_CLASS}>{page}</main>
       </div>
     </SidebarProvider>
   )

@@ -18,7 +18,7 @@ import { categoryIcon } from "@/features/categories/icons"
 import { listTransactions } from "@/features/receipts/service/api"
 import { formatAmount, formatDate } from "@/lib/format"
 import { groupByMonth, monthOfDate } from "@/lib/groupByMonth"
-import { Link } from "@/lib/router"
+import { Link } from "react-router"
 import { cn } from "@/lib/utils"
 import { useAsyncList } from "@/lib/useAsyncList"
 

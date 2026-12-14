@@ -17,7 +17,7 @@ import {
 import { listReceipts, type ReceiptDetail, type ReceiptStatus } from "@/features/receipts/service/api"
 import { formatAmount, formatDate, formatTimestamp } from "@/lib/format"
 import { groupByMonth, monthOfTimestamp } from "@/lib/groupByMonth"
-import { Link } from "@/lib/router"
+import { Link } from "react-router"
 import { cn } from "@/lib/utils"
 import { useAsyncList } from "@/lib/useAsyncList"
 

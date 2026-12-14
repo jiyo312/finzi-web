@@ -108,9 +108,17 @@ export type StructuredReceipt = {
   merchant: string
   transaction_date: string
   total_amount: number
+  // The API chooses this from the currencies table, falling back to a default, so it is
+  // always set; currency_inference_reason says how it was found
+  currency_code: string
+  currency_inference_reason: string
   // quantity is null when the receipt doesn't print one; amount is the line total
   items: { name: string; quantity: number | null; amount: number }[]
 }
+
+// What the review form hands back: the reviewed fields, plus the id of the currency the
+// user confirmed (currency_code and currency_inference_reason already match that choice)
+export type ReviewedReceipt = StructuredReceipt & { currency_id: string }
 
 export type ReceiptStructure = {
   id: string
@@ -121,10 +129,20 @@ export type ReceiptStructure = {
 }
 
 // Sends the saved OCR text to the LLM; a failed result comes back as status "failed"
-export async function structureReceipt(id: string): Promise<ReceiptStructure> {
+// defaultCurrency is the user's default currency code; the API uses it when the receipt has
+// no currency clue. Without it, the API uses its own DEFAULT_CURRENCY setting.
+export async function structureReceipt(
+  id: string,
+  defaultCurrency?: string | null
+): Promise<ReceiptStructure> {
+  const query = defaultCurrency
+    ? `?default_currency=${encodeURIComponent(defaultCurrency)}`
+    : ""
   let response: Response
   try {
-    response = await fetch(`${API_URL}/api/v1/receipts/${id}/structure`, { method: "POST" })
+    response = await fetch(`${API_URL}/api/v1/receipts/${id}/structure${query}`, {
+      method: "POST",
+    })
   } catch {
     throw new Error("Can't reach the server. Please try again.")
   }
@@ -141,6 +159,9 @@ export async function structureReceipt(id: string): Promise<ReceiptStructure> {
 
 export type TransactionCreate = {
   receipt_id: string
+  // The currency the user confirmed, from the currencies table, and how it was chosen
+  currency_id: string
+  currency_inference_reason: string
   merchant: string
   // ISO date, "YYYY-MM-DD"
   transaction_date: string
@@ -153,6 +174,10 @@ export type Transaction = {
   receipt_id: string
   category_id: Category["id"]
   category_name: Category["name"]
+  currency_id: string
+  currency_code: string
+  currency_symbol: string
+  currency_inference_reason: string
   merchant: string
   transaction_date: string
   // Decimals arrive as strings; the server derives the total from the items

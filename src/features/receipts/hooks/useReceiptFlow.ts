@@ -6,12 +6,13 @@ import {
   getReceipt,
   structureReceipt,
   uploadReceipt,
-  type StructuredReceipt,
+  type ReviewedReceipt,
 } from "@/features/receipts/service/api"
 import {
   initialReceiptState,
   receiptReducer,
 } from "@/features/receipts/state/receiptReducer"
+import { getDefaultCurrencyCode } from "@/features/settings/service/preferences"
 
 // How long both processing steps stay marked done before the review form opens
 const REVIEW_DELAY_MS = 2000
@@ -79,7 +80,7 @@ export function useReceiptFlow() {
 
     // Structure the extracted text; a "failed" status in the response is an error
     try {
-      const result = await structureReceipt(receipt.id)
+      const result = await structureReceipt(receipt.id, getDefaultCurrencyCode())
       if (current !== attempt.current) return
       if (result.status === "failed" || !result.data) {
         dispatch({
@@ -106,7 +107,7 @@ export function useReceiptFlow() {
 
   // Confirming the review: POST /transactions with the edited values.
   // On success savedTransaction is set, which the screen shows as the success step.
-  async function handleConfirm(values: StructuredReceipt) {
+  async function handleConfirm(values: ReviewedReceipt) {
     const { receipt } = state
     if (!receipt || state.isSaving) return
     const current = attempt.current
@@ -114,6 +115,8 @@ export function useReceiptFlow() {
     try {
       const transaction = await createTransaction({
         receipt_id: receipt.id,
+        currency_id: values.currency_id,
+        currency_inference_reason: values.currency_inference_reason,
         merchant: values.merchant,
         transaction_date: values.transaction_date,
         // amount is the reviewed line total and is stored as sent. A null quantity is

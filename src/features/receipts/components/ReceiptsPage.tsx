@@ -14,8 +14,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { listCurrencies } from "@/features/currencies/service/api"
 import { listReceipts, type ReceiptDetail, type ReceiptStatus } from "@/features/receipts/service/api"
-import { formatAmount, formatDate, formatTimestamp } from "@/lib/format"
+import { formatDate, formatMoney, formatTimestamp } from "@/lib/format"
 import { groupByMonth, monthOfTimestamp } from "@/lib/groupByMonth"
 import { Link } from "react-router"
 import { cn } from "@/lib/utils"
@@ -23,6 +24,7 @@ import { useAsyncList } from "@/lib/useAsyncList"
 
 // Defined outside the component so the hook doesn't reload on every render
 const loadReceipts = () => listReceipts()
+const loadCurrencies = () => listCurrencies()
 
 const STATUS_LABEL: Record<ReceiptStatus, string> = {
   uploaded: "Uploaded",
@@ -48,6 +50,12 @@ const STATUS_ICON_CLASS: Record<ReceiptStatus, string | undefined> = {
 
 export function ReceiptsPage() {
   const { items, isLoading, error, reload } = useAsyncList(loadReceipts)
+  // The symbols come from a second request. If it fails, amounts show the currency code.
+  const { items: currencies } = useAsyncList(loadCurrencies)
+  const symbols = useMemo(
+    () => new Map(currencies.map((c) => [c.currency_code, c.currency_symbol])),
+    [currencies]
+  )
 
   // Used on tablets and phones, where the list is split under month headings
   const groups = useMemo(
@@ -112,7 +120,7 @@ export function ReceiptsPage() {
                     <StatusPill status={receipt.status} />
                   </TableCell>
                   <TableCell className="py-4 pr-4 text-right tabular-nums">
-                    {receiptAmount(receipt)}
+                    {receiptAmount(receipt, symbols)}
                   </TableCell>
                 </TableRow>
               ))}
@@ -130,7 +138,7 @@ export function ReceiptsPage() {
                   iconClassName={STATUS_ICON_CLASS[receipt.status]}
                   title={receiptTitle(receipt)}
                   subtitle={`${formatTimestamp(receipt.created_at)} · ${STATUS_LABEL[receipt.status]}`}
-                  trailing={receiptAmount(receipt)}
+                  trailing={receiptAmount(receipt, symbols)}
                 />
               ))}
             </MonthSection>
@@ -152,9 +160,16 @@ function receiptTitle(receipt: ReceiptDetail) {
   return `Receipt ${receipt.id.slice(0, 8)}`
 }
 
-function receiptAmount(receipt: ReceiptDetail) {
-  const total = receipt.extracted_data?.total_amount
-  return typeof total === "number" || typeof total === "string" ? formatAmount(total) : "-"
+// The symbol of the receipt's currency. extracted_data only holds the code, so the symbol
+// is looked up in the currencies from the API. If it isn't there (or the currencies
+// haven't loaded), the code is shown instead. Receipts structured before currencies
+// existed have no code, so only the amount is shown.
+function receiptAmount(receipt: ReceiptDetail, symbols: Map<string, string>) {
+  const data = receipt.extracted_data
+  const total = data?.total_amount
+  if (typeof total !== "number" && typeof total !== "string") return "-"
+  const code = typeof data?.currency_code === "string" ? data.currency_code : null
+  return formatMoney(total, code ? (symbols.get(code) ?? code) : null)
 }
 
 function StatusPill({ status }: { status: ReceiptStatus }) {

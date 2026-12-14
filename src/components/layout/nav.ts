@@ -1,4 +1,4 @@
-import { ArrowLeftRight, ReceiptText, type LucideIcon } from "lucide-react"
+import { ArrowLeftRight, ReceiptText, Settings, type LucideIcon } from "lucide-react"
 
 export type NavItem = {
   to: string
@@ -11,4 +11,5 @@ export type NavItem = {
 export const NAV_ITEMS: NavItem[] = [
   { to: "/transactions", label: "Transactions", icon: ArrowLeftRight },
   { to: "/receipts", label: "Receipts", icon: ReceiptText },
+  { to: "/settings", label: "Settings", icon: Settings },
 ]

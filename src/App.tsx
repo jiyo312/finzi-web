@@ -17,6 +17,12 @@ const ReceiptsPage = lazy(() =>
   }))
 )
 
+const SettingsPage = lazy(() =>
+  import("@/features/settings/components/SettingsPage").then((module) => ({
+    default: module.SettingsPage,
+  }))
+)
+
 function App() {
   return (
     <Routes>
@@ -24,6 +30,7 @@ function App() {
       <Route element={<AppLayout />}>
         <Route path="/transactions" element={<TransactionsPage />} />
         <Route path="/receipts" element={<ReceiptsPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="/upload" element={<UploadPage />} />
         {/* Transactions is the home page, and also what unknown paths show */}
         <Route path="*" element={<Navigate to="/transactions" replace />} />

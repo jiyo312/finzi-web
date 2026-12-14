@@ -3,20 +3,13 @@ import { Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import type { Transaction } from "@/features/receipts/service/api"
+import { formatMoney } from "@/lib/format"
 
 type ReceiptSavedProps = {
   // The transaction the API saved
   transaction: Transaction
   // Called when the user wants to upload another receipt
   onDone: () => void
-}
-
-// The API sends decimals as strings, so format them before showing
-function formatAmount(value: string) {
-  return Number(value).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
 }
 
 function formatQuantity(value: string) {
@@ -63,6 +56,12 @@ export function ReceiptSaved({ transaction, onDone }: ReceiptSavedProps) {
               <dt className="text-xs font-semibold text-muted-foreground">Category</dt>
               <dd className="text-sm font-semibold">{transaction.category_name}</dd>
             </div>
+            <div>
+              <dt className="text-xs font-semibold text-muted-foreground">Currency</dt>
+              <dd className="text-sm font-semibold">
+                {transaction.currency_symbol} {transaction.currency_code}
+              </dd>
+            </div>
           </dl>
 
           <ul className="mt-5 divide-y text-sm">
@@ -74,12 +73,16 @@ export function ReceiptSaved({ transaction, onDone }: ReceiptSavedProps) {
                   </span>{" "}
                   {item.item_name}
                 </span>
-                <span className="tabular-nums">{formatAmount(item.amount)}</span>
+                <span className="tabular-nums">
+                  {formatMoney(item.amount, transaction.currency_symbol)}
+                </span>
               </li>
             ))}
             <li className="flex items-center justify-between gap-4 py-2 font-semibold">
               <span>Total</span>
-              <span className="tabular-nums">{formatAmount(transaction.total_amount)}</span>
+              <span className="tabular-nums">
+                {formatMoney(transaction.total_amount, transaction.currency_symbol)}
+              </span>
             </li>
           </ul>
 

@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/table"
 import { categoryIcon } from "@/features/categories/icons"
 import { listTransactions } from "@/features/receipts/service/api"
-import { formatAmount, formatDate } from "@/lib/format"
+import { formatDate, formatMoney } from "@/lib/format"
 import { groupByMonth, monthOfDate } from "@/lib/groupByMonth"
 import { Link } from "react-router"
 import { cn } from "@/lib/utils"
@@ -94,7 +94,7 @@ export function TransactionsPage() {
                   </TableCell>
                   <TableCell className="py-4">{transaction.category_name}</TableCell>
                   <TableCell className="py-4 text-right tabular-nums">
-                    {formatAmount(transaction.total_amount)}
+                    {formatMoney(transaction.total_amount, transaction.currency_symbol)}
                   </TableCell>
                   <TableCell className="py-4 pr-4">
                     <span className="inline-block rounded-full bg-[#eef4ff] px-2.5 py-1 text-[11px] font-bold text-[#3569b7]">
@@ -116,7 +116,7 @@ export function TransactionsPage() {
                   icon={categoryIcon(transaction.category_name)}
                   title={transaction.merchant}
                   subtitle={`${formatDate(transaction.transaction_date)} · ${transaction.category_name}`}
-                  trailing={formatAmount(transaction.total_amount)}
+                  trailing={formatMoney(transaction.total_amount, transaction.currency_symbol)}
                 />
               ))}
             </MonthSection>

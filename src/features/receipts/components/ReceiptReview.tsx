@@ -5,14 +5,22 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
+import { CurrencySelect } from "@/features/currencies/components/CurrencySelect"
+import { listCurrencies, type Currency } from "@/features/currencies/service/api"
 import { ZoomableImage } from "@/features/receipts/components/ZoomableImage"
-import type { StructuredReceipt } from "@/features/receipts/service/api"
+import type { ReviewedReceipt, StructuredReceipt } from "@/features/receipts/service/api"
+import { useAsyncList } from "@/lib/useAsyncList"
+
+// Defined outside the component so the hook doesn't reload on every render
+const loadCurrencies = () => listCurrencies()
 
 // The form keeps amounts as text so partly typed numbers like "12." stay editable
 type FormValues = {
   merchant: string
   transactionDate: string
   totalAmount: string
+  // One currency for the whole receipt; the code of one of the currencies from the API
+  currencyCode: string
   // An empty quantity means the receipt printed none
   items: { name: string; quantity: string; amount: string }[]
 }
@@ -22,12 +30,26 @@ type ItemField = "name" | "quantity" | "amount"
 type ReviewContextValue = {
   file: File
   values: FormValues
-  setField: (field: "merchant" | "transactionDate" | "totalAmount", value: string) => void
+  setField: (
+    field: "merchant" | "transactionDate" | "totalAmount" | "currencyCode",
+    value: string
+  ) => void
   updateItem: (index: number, field: ItemField, value: string) => void
   submit: () => void
   cancel: () => void
   isSaving: boolean
   error: string | null
+  // The currencies to choose from, loaded from the API
+  currencies: Currency[]
+  currenciesLoading: boolean
+  currenciesError: string | null
+  reloadCurrencies: () => void
+  // The symbol of the chosen currency, shown beside each amount; empty until it is known
+  currencySymbol: string
+  // How the currency was found: the API's reason, or a note that the user changed it
+  currencyReason: string
+  // False until the chosen currency is known, because the save needs its id
+  canSubmit: boolean
 }
 
 const ReviewContext = createContext<ReviewContextValue | null>(null)
@@ -43,6 +65,7 @@ function toFormValues(data: StructuredReceipt): FormValues {
     merchant: data.merchant,
     transactionDate: data.transaction_date,
     totalAmount: String(data.total_amount),
+    currencyCode: data.currency_code,
     items: data.items.map((item) => ({
       name: item.name,
       quantity: item.quantity === null ? "" : String(item.quantity),
@@ -61,8 +84,8 @@ type ReceiptReviewProps = {
   file: File
   // The structured fields the form starts with
   data: StructuredReceipt
-  // Called with the edited values when the user confirms
-  onConfirm: (values: StructuredReceipt) => void
+  // Called with the edited values, and the id of the chosen currency, when the user confirms
+  onConfirm: (values: ReviewedReceipt) => void
   // Called when the user discards the review
   onCancel: () => void
   // True while the confirmed values are being saved; disables the buttons
@@ -86,6 +109,19 @@ function Root({
   children,
 }: ReceiptReviewProps) {
   const [values, setValues] = useState<FormValues>(() => toFormValues(data))
+  const {
+    items: currencies,
+    isLoading: currenciesLoading,
+    error: currenciesError,
+    reload: reloadCurrencies,
+  } = useAsyncList(loadCurrencies)
+
+  const currency = currencies.find((c) => c.currency_code === values.currencyCode)
+  // The API's reason, unless the user picked another currency than the one it chose
+  const currencyReason =
+    values.currencyCode === data.currency_code
+      ? data.currency_inference_reason
+      : `Changed by you from ${data.currency_code} to ${values.currencyCode}`
 
   const context: ReviewContextValue = {
     file,
@@ -98,21 +134,35 @@ function Root({
           i === index ? { ...item, [field]: value } : item
         ),
       })),
-    submit: () =>
+    submit: () => {
+      // The save needs the currency's id, so wait until the currencies have loaded
+      if (!currency) return
       onConfirm({
         merchant: values.merchant.trim(),
         transaction_date: values.transactionDate,
         total_amount: toNumber(values.totalAmount),
+        currency_code: currency.currency_code,
+        currency_id: currency.id,
+        // The API accepts at most 500 characters
+        currency_inference_reason: currencyReason.slice(0, 500),
         items: values.items.map((item) => ({
           name: item.name.trim(),
           // An empty quantity stays null so the API can handle it
           quantity: item.quantity.trim() === "" ? null : toNumber(item.quantity),
           amount: toNumber(item.amount),
         })),
-      }),
+      })
+    },
     cancel: onCancel,
     isSaving,
     error,
+    currencies,
+    currenciesLoading,
+    currenciesError,
+    reloadCurrencies,
+    currencySymbol: currency?.currency_symbol ?? "",
+    currencyReason,
+    canSubmit: currency !== undefined,
   }
 
   return (
@@ -189,6 +239,50 @@ function Title({ children }: { children: React.ReactNode }) {
   return <h2 className="text-base font-semibold">{children}</h2>
 }
 
+// The one place to change the currency. The choice applies to every amount in the
+// receipt, and the symbols beside the amounts follow it.
+function Currency() {
+  const {
+    values,
+    setField,
+    currencies,
+    currenciesLoading,
+    currenciesError,
+    reloadCurrencies,
+    currencyReason,
+  } = useReview()
+
+  return (
+    <div className="space-y-1">
+      <label htmlFor="currency" className="text-xs font-semibold text-muted-foreground">
+        Currency
+      </label>
+      {currenciesError ? (
+        <div className="flex items-center gap-3">
+          <p role="alert" className="text-sm text-destructive">
+            {currenciesError}
+          </p>
+          <Button type="button" variant="outline" onClick={reloadCurrencies}>
+            Try again
+          </Button>
+        </div>
+      ) : (
+        <CurrencySelect
+          id="currency"
+          aria-label="Currency"
+          className="h-9 w-full sm:w-56"
+          currencies={currencies}
+          value={values.currencyCode}
+          disabled={currenciesLoading}
+          onChange={(code) => setField("currencyCode", code)}
+        />
+      )}
+      {/* How the currency was found, so the user can check it before saving */}
+      <p className="text-xs text-muted-foreground">{currencyReason}</p>
+    </div>
+  )
+}
+
 // Merchant and date (the total is in Items, under the last item)
 function Fields() {
   const { values, setField } = useReview()
@@ -218,12 +312,12 @@ function Fields() {
 
 // The editable line items, with the total under the last item
 function Items() {
-  const { values, updateItem, setField } = useReview()
+  const { values, updateItem, setField, currencySymbol } = useReview()
 
   return (
     <div>
       <h3 className="mb-2 text-sm font-semibold">Extracted items</h3>
-      <div className="grid grid-cols-[5rem_1fr_8rem] gap-x-3 gap-y-2">
+      <div className="grid grid-cols-[5rem_1fr_9rem] gap-x-3 gap-y-2">
         <span className="text-xs font-semibold text-muted-foreground uppercase">Qty</span>
         <span className="text-xs font-semibold text-muted-foreground uppercase">Item</span>
         <span className="text-xs font-semibold text-muted-foreground uppercase">Amount</span>
@@ -234,6 +328,7 @@ function Items() {
             name={item.name}
             quantity={item.quantity}
             amount={item.amount}
+            symbol={currencySymbol}
             onChange={updateItem}
           />
         ))}
@@ -249,14 +344,11 @@ function Items() {
           Total amount
         </label>
         <div className="border-t pt-2">
-          <Input
+          <AmountInput
             id="total-amount"
-            type="number"
-            step="0.01"
-            min="0"
+            symbol={currencySymbol}
             value={values.totalAmount}
-            onChange={(e) => setField("totalAmount", e.target.value)}
-            required
+            onChange={(value) => setField("totalAmount", value)}
           />
         </div>
       </div>
@@ -266,7 +358,7 @@ function Items() {
 
 // Cancel and confirm buttons
 function Actions() {
-  const { cancel, isSaving, error } = useReview()
+  const { cancel, isSaving, error, canSubmit } = useReview()
 
   return (
     <div className="space-y-3 pt-2">
@@ -282,7 +374,7 @@ function Actions() {
         <Button
           type="submit"
           size="lg"
-          disabled={isSaving}
+          disabled={isSaving || !canSubmit}
           className="bg-blue-600 font-semibold text-white hover:bg-blue-700"
         >
           {isSaving ? "Saving..." : "Confirm & save transaction"}
@@ -316,12 +408,14 @@ function ItemRow({
   name,
   quantity,
   amount,
+  symbol,
   onChange,
 }: {
   index: number
   name: string
   quantity: string
   amount: string
+  symbol: string
   onChange: (index: number, field: ItemField, value: string) => void
 }) {
   return (
@@ -341,16 +435,52 @@ function ItemRow({
         onChange={(e) => onChange(index, "name", e.target.value)}
         required
       />
-      <Input
+      <AmountInput
         aria-label={`Item ${index + 1} amount`}
+        symbol={symbol}
+        value={amount}
+        onChange={(value) => onChange(index, "amount", value)}
+      />
+    </>
+  )
+}
+
+// An amount field with the currency symbol in front of it. The symbol is not editable;
+// the currency is changed in one place, with <ReceiptReview.Currency>.
+function AmountInput({
+  symbol,
+  value,
+  onChange,
+  id,
+  "aria-label": ariaLabel,
+}: {
+  symbol: string
+  value: string
+  onChange: (value: string) => void
+  id?: string
+  "aria-label"?: string
+}) {
+  return (
+    <div className="relative">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 left-2.5 flex min-w-4 items-center text-sm text-muted-foreground"
+      >
+        {symbol}
+      </span>
+      <Input
+        id={id}
+        aria-label={ariaLabel}
         type="number"
         step="0.01"
         min="0"
-        value={amount}
-        onChange={(e) => onChange(index, "amount", e.target.value)}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
         required
+        // Leave room for the symbol; a longer one such as S$ needs more
+        style={{ paddingLeft: `${Math.max(symbol.length, 1) * 0.6 + 1.25}rem` }}
       />
-    </>
+    </div>
   )
 }
 
@@ -359,6 +489,7 @@ export const ReceiptReview = Object.assign(Root, {
   Details,
   Title,
   Fields,
+  Currency,
   Items,
   Actions,
 })

@@ -4,6 +4,14 @@ import { DataState } from "@/components/layout/DataState"
 import { PageHeader } from "@/components/layout/PageHeader"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { listReceipts, type ReceiptDetail, type ReceiptStatus } from "@/features/receipts/service/api"
 import { formatAmount, formatDate, formatTimestamp } from "@/lib/format"
 import { Link } from "@/lib/router"
@@ -51,36 +59,40 @@ export function ReceiptsPage() {
           emptyMessage="No receipts yet. Upload one to get started."
           onRetry={reload}
         >
-          <div className="overflow-auto">
-            <table className="w-full min-w-[600px] border-collapse">
-              <thead>
-                <tr>
-                  <Th>Receipt</Th>
-                  <Th>Uploaded</Th>
-                  <Th>Status</Th>
-                  <Th className="text-right">Amount</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((receipt) => (
-                  <tr key={receipt.id} className="border-b last:border-0">
-                    <td className="px-[13px] py-[15px] text-[13px] font-medium">
-                      {receiptTitle(receipt)}
-                    </td>
-                    <td className="px-[13px] py-[15px] text-[13px]">
-                      {formatTimestamp(receipt.created_at)}
-                    </td>
-                    <td className="px-[13px] py-[15px] text-[13px]">
-                      <StatusPill status={receipt.status} />
-                    </td>
-                    <td className="px-[13px] py-[15px] text-right text-[13px] tabular-nums">
-                      {receiptAmount(receipt)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table className="min-w-[600px]">
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="px-4 text-[11px] font-semibold text-[#8793a8] uppercase">
+                  Receipt
+                </TableHead>
+                <TableHead className="text-[11px] font-semibold text-[#8793a8] uppercase">
+                  Uploaded
+                </TableHead>
+                <TableHead className="text-[11px] font-semibold text-[#8793a8] uppercase">
+                  Status
+                </TableHead>
+                <TableHead className="pr-4 text-right text-[11px] font-semibold text-[#8793a8] uppercase">
+                  Amount
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((receipt) => (
+                <TableRow key={receipt.id}>
+                  <TableCell className="px-4 py-4 font-medium">
+                    {receiptTitle(receipt)}
+                  </TableCell>
+                  <TableCell className="py-4">{formatTimestamp(receipt.created_at)}</TableCell>
+                  <TableCell className="py-4">
+                    <StatusPill status={receipt.status} />
+                  </TableCell>
+                  <TableCell className="py-4 pr-4 text-right tabular-nums">
+                    {receiptAmount(receipt)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </DataState>
       </Card>
     </>
@@ -115,18 +127,5 @@ function StatusPill({ status }: { status: ReceiptStatus }) {
     >
       {STATUS_LABEL[status]}
     </span>
-  )
-}
-
-function Th({ className, children }: { className?: string; children: React.ReactNode }) {
-  return (
-    <th
-      className={cn(
-        "border-b px-[13px] py-[13px] text-left text-[11px] font-semibold text-[#8793a8] uppercase",
-        className
-      )}
-    >
-      {children}
-    </th>
   )
 }

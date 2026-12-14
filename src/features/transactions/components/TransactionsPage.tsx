@@ -4,6 +4,14 @@ import { DataState } from "@/components/layout/DataState"
 import { PageHeader } from "@/components/layout/PageHeader"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { listTransactions } from "@/features/receipts/service/api"
 import { formatAmount, formatDate } from "@/lib/format"
 import { Link } from "@/lib/router"
@@ -44,57 +52,50 @@ export function TransactionsPage() {
           emptyMessage="No transactions yet. Add a receipt to create your first one."
           onRetry={reload}
         >
-          <div className="overflow-auto">
-            <table className="w-full min-w-[600px] border-collapse">
-              <thead>
-                <tr>
-                  <Th>Merchant</Th>
-                  <Th>Date</Th>
-                  <Th>Category</Th>
-                  <Th className="text-right">Amount</Th>
-                  <Th>Source</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((transaction) => (
-                  <tr key={transaction.id} className="border-b last:border-0">
-                    <td className="px-[13px] py-[15px] text-[13px] font-medium">
-                      {transaction.merchant}
-                    </td>
-                    <td className="px-[13px] py-[15px] text-[13px]">
-                      {formatDate(transaction.transaction_date)}
-                    </td>
-                    <td className="px-[13px] py-[15px] text-[13px]">
-                      {transaction.category_name}
-                    </td>
-                    <td className="px-[13px] py-[15px] text-right text-[13px] tabular-nums">
-                      {formatAmount(transaction.total_amount)}
-                    </td>
-                    <td className="px-[13px] py-[15px] text-[13px]">
-                      <span className="rounded-full bg-[#eef4ff] px-2.5 py-1 text-[11px] font-bold text-[#3569b7]">
-                        Receipt
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table className="min-w-[600px]">
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="px-4 text-[11px] font-semibold text-[#8793a8] uppercase">
+                  Merchant
+                </TableHead>
+                <TableHead className="text-[11px] font-semibold text-[#8793a8] uppercase">
+                  Date
+                </TableHead>
+                <TableHead className="text-[11px] font-semibold text-[#8793a8] uppercase">
+                  Category
+                </TableHead>
+                <TableHead className="text-right text-[11px] font-semibold text-[#8793a8] uppercase">
+                  Amount
+                </TableHead>
+                <TableHead className="pr-4 text-[11px] font-semibold text-[#8793a8] uppercase">
+                  Source
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((transaction) => (
+                <TableRow key={transaction.id}>
+                  <TableCell className="px-4 py-4 font-medium">
+                    {transaction.merchant}
+                  </TableCell>
+                  <TableCell className="py-4">
+                    {formatDate(transaction.transaction_date)}
+                  </TableCell>
+                  <TableCell className="py-4">{transaction.category_name}</TableCell>
+                  <TableCell className="py-4 text-right tabular-nums">
+                    {formatAmount(transaction.total_amount)}
+                  </TableCell>
+                  <TableCell className="py-4 pr-4">
+                    <span className="rounded-full bg-[#eef4ff] px-2.5 py-1 text-[11px] font-bold text-[#3569b7]">
+                      Receipt
+                    </span>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </DataState>
       </Card>
     </>
-  )
-}
-
-function Th({ className, children }: { className?: string; children: React.ReactNode }) {
-  return (
-    <th
-      className={cn(
-        "border-b px-[13px] py-[13px] text-left text-[11px] font-semibold text-[#8793a8] uppercase",
-        className
-      )}
-    >
-      {children}
-    </th>
   )
 }

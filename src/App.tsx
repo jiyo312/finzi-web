@@ -1,4 +1,4 @@
-import { lazy } from "react"
+import { lazy, Suspense } from "react"
 import { Navigate, Route, Routes } from "react-router"
 
 import { AppLayout } from "@/components/layout/AppLayout"
@@ -23,9 +23,26 @@ const SettingsPage = lazy(() =>
   }))
 )
 
+const LoginPage = lazy(() =>
+  import("@/features/authentication/components/LoginPage").then((module) => ({
+    default: module.LoginPage,
+  }))
+)
+
 function App() {
   return (
     <Routes>
+      {/* The sign-in page has no menu or top bar, so it is outside AppLayout. It needs its
+          own Suspense, because AppLayout's does not wrap it. */}
+      <Route
+        path="/login"
+        element={
+          <Suspense fallback={null}>
+            <LoginPage />
+          </Suspense>
+        }
+      />
+
       {/* AppLayout draws the menu and top bar around whichever page matches */}
       <Route element={<AppLayout />}>
         <Route path="/transactions" element={<TransactionsPage />} />

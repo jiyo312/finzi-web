@@ -9,6 +9,9 @@ export type CurrentUser = {
   name: string | null
 }
 
+// The API answered 401: there is no valid session
+export class UnauthorizedError extends Error {}
+
 export async function getCurrentUser(): Promise<CurrentUser> {
   let response: Response
   try {
@@ -16,6 +19,7 @@ export async function getCurrentUser(): Promise<CurrentUser> {
   } catch {
     throw new Error("Can't reach the server. Please try again.")
   }
+  if (response.status === 401) throw new UnauthorizedError("Not signed in")
   if (!response.ok) {
     const error = await response.json().catch(() => null)
     throw new Error(

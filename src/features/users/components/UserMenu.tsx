@@ -11,12 +11,10 @@ import {
   getDefaultCurrencyCode,
   setDefaultCurrencyCode,
 } from "@/features/settings/service/preferences"
-import { getCurrentUser } from "@/features/users/service/api"
+import { useCurrentUser } from "@/features/users/useCurrentUser"
 import { useAsyncList } from "@/lib/useAsyncList"
 
-// Defined outside the component so the hooks don't reload on every render. The user is
-// wrapped in a list because useAsyncList loads lists.
-const loadUser = () => getCurrentUser().then((user) => [user])
+// Defined outside the component so the hook doesn't reload on every render
 const loadCurrencies = () => listCurrencies()
 
 // Up to two initials from the name, or the first letter of the email
@@ -35,7 +33,8 @@ function initialsOf(name: string | null, email: string | null): string {
 // The profile in the top right corner. It opens a dropdown with the signed-in user's name
 // and email, and the default currency.
 export function UserMenu() {
-  const { items: users, isLoading: userLoading } = useAsyncList(loadUser)
+  // Loaded by RequireAuth before any page is shown
+  const user = useCurrentUser()
   const { items: currencies, isLoading: currenciesLoading, error: currenciesError } =
     useAsyncList(loadCurrencies)
   const [saved, setSaved] = useState(getDefaultCurrencyCode)
@@ -44,8 +43,7 @@ export function UserMenu() {
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState<string | null>(null)
 
-  const user = users[0]
-  const name = user?.name ?? user?.email ?? "Account"
+  const name = user.name ?? user.email ?? "Account"
   // Show the saved default only if it is still in the currencies table
   const selected = currencies.some((c) => c.currency_code === saved) ? saved : null
 
@@ -59,7 +57,7 @@ export function UserMenu() {
     setSignOutError(null)
     try {
       await logout()
-      navigate("/login", { replace: true })
+      navigate("/", { replace: true })
     } catch (e) {
       setSignOutError(e instanceof Error ? e.message : "Couldn't sign out.")
       setIsSigningOut(false)
@@ -76,21 +74,17 @@ export function UserMenu() {
           aria-hidden
           className="flex size-9 items-center justify-center rounded-full bg-[#e9edf6] text-sm"
         >
-          {user ? initialsOf(user.name, user.email) : ""}
+          {initialsOf(user.name, user.email)}
         </span>
-        {userLoading ? (
-          <Skeleton className="h-4 w-16" aria-label="Loading account" />
-        ) : (
-          <span className="max-w-32 truncate">{name}</span>
-        )}
+        <span className="max-w-32 truncate">{name}</span>
         <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner align="end" sideOffset={8} className="z-50">
           <Popover.Popup className="w-72 rounded-xl border bg-white p-4 shadow-lg outline-none">
             <div className="min-w-0">
-              <p className="truncate font-semibold">{user?.name ?? "Signed in"}</p>
-              {user?.email && (
+              <p className="truncate font-semibold">{user.name ?? "Signed in"}</p>
+              {user.email && (
                 <p className="truncate text-sm text-muted-foreground">{user.email}</p>
               )}
             </div>

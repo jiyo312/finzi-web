@@ -5,6 +5,8 @@ import { DataState } from "@/components/layout/DataState"
 import { PageHeader } from "@/components/layout/PageHeader"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import { useToast } from "@/components/ui/use-toast"
 import { CategoryForm } from "@/features/categories/components/CategoryForm"
 import { categoryIcon } from "@/features/categories/icons"
 import {
@@ -28,20 +30,67 @@ const GROUPS: { type: CategoryType; title: string }[] = [
 // Which panel is open: none, a new category, or an existing one
 type Editing = { category: Category | null } | null
 
+// The category shown in the delete confirmation: its icon, name and description
+function DeletingCategory({ category }: { category: Category }) {
+  const Icon = categoryIcon(category.name)
+  return (
+    <div className="flex items-start gap-3">
+      <span
+        aria-hidden
+        className="flex size-10 flex-none items-center justify-center rounded-full bg-[#dbe9ff] text-[#1765df]"
+      >
+        <Icon className="size-5" />
+      </span>
+      <div className="min-w-0 text-left">
+        <p className="font-semibold">{category.name}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">{category.description}</p>
+      </div>
+    </div>
+  )
+}
+
 export function CategoriesPage() {
   const { items, isLoading, error, reload } = useAsyncList(loadCategories)
   const [editing, setEditing] = useState<Editing>(null)
-  // A failed delete, shown above the list, for example when transactions use the category
+  const toast = useToast()
+  // The category waiting for the user to confirm its deletion
+  const [deleting, setDeleting] = useState<Category | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+  // A failed delete, shown inside the dialog, for example when transactions use the category
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
-  async function remove(category: Category) {
-    if (!window.confirm(`Delete the category "${category.name}"?`)) return
+  function askToDelete(category: Category) {
+    setDeleteError(null)
+    setDeleting(category)
+  }
+
+  // Called by the form after the API saved the category
+  function onSaved(saved: Category, wasNew: boolean) {
+    toast.add({
+      title: wasNew ? "Category added" : "Category updated",
+      description: wasNew
+        ? `"${saved.name}" was added to your categories.`
+        : `Your changes to "${saved.name}" were saved.`,
+    })
+    reload()
+  }
+
+  async function confirmDelete() {
+    if (!deleting) return
+    setIsDeleting(true)
     setDeleteError(null)
     try {
-      await deleteCategory(category.id)
+      await deleteCategory(deleting.id)
+      toast.add({
+        title: "Category deleted",
+        description: `"${deleting.name}" was removed from your categories.`,
+      })
+      setDeleting(null)
       reload()
     } catch (e) {
       setDeleteError(e instanceof Error ? e.message : "Couldn't delete the category.")
+    } finally {
+      setIsDeleting(false)
     }
   }
 
@@ -64,11 +113,6 @@ export function CategoriesPage() {
         }
       />
 
-      {deleteError && (
-        <p role="alert" className="mb-4 text-sm text-destructive">
-          {deleteError}
-        </p>
-      )}
 
       <DataState
         isLoading={isLoading}
@@ -117,7 +161,7 @@ export function CategoriesPage() {
                               variant="ghost"
                               size="icon-sm"
                               aria-label={`Delete ${category.name}`}
-                              onClick={() => remove(category)}
+                              onClick={() => askToDelete(category)}
                             >
                               <Trash2 />
                             </Button>
@@ -133,6 +177,18 @@ export function CategoriesPage() {
         </div>
       </DataState>
 
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(open) => !open && setDeleting(null)}
+        title="Delete this category?"
+        description="This can't be undone. Categories used by transactions can't be deleted."
+        confirmLabel="Delete category"
+        onConfirm={confirmDelete}
+        isPending={isDeleting}
+        error={deleteError}
+      >
+        {deleting && <DeletingCategory category={deleting} />}
+      </ConfirmDialog>
       {editing && (
         <CategoryForm
           // A new key per category, so the fields start from its values
@@ -140,7 +196,7 @@ export function CategoriesPage() {
           open
           onOpenChange={(open) => !open && setEditing(null)}
           category={editing.category}
-          onSaved={reload}
+          onSaved={(saved) => onSaved(saved, editing.category === null)}
         />
       )}
     </>

@@ -14,7 +14,7 @@ import {
 import { listCategories, type Category } from "@/features/categories/service/api"
 import { listCurrencies, type Currency } from "@/features/currencies/service/api"
 import { createTransaction, type Transaction } from "@/features/receipts/service/api"
-import { getDefaultCurrencyCode } from "@/features/settings/service/preferences"
+import { useCurrentUser } from "@/features/users/useCurrentUser"
 
 // Today as "YYYY-MM-DD" in the user's time zone, for the date field
 function today() {
@@ -39,6 +39,7 @@ type AddTransactionFormProps = {
 // A side panel for a transaction without a receipt, such as a salary or a transfer into
 // savings. The user picks the category, so the AI is not used.
 export function AddTransactionForm({ open, onOpenChange, onSaved }: AddTransactionFormProps) {
+  const defaultCurrency = useCurrentUser().user.default_currency
   const [categories, setCategories] = useState<Category[]>([])
   const [currencies, setCurrencies] = useState<Currency[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -61,7 +62,7 @@ export function AddTransactionForm({ open, onOpenChange, onSaved }: AddTransacti
         setCategories(loadedCategories)
         setCurrencies(loadedCurrencies)
         setCategoryId(loadedCategories[0]?.id ?? "")
-        const preferred = getDefaultCurrencyCode()
+        const preferred = defaultCurrency
         setCurrencyId(
           (loadedCurrencies.find((c) => c.currency_code === preferred) ?? loadedCurrencies[0])
             ?.id ?? ""
@@ -73,7 +74,7 @@ export function AddTransactionForm({ open, onOpenChange, onSaved }: AddTransacti
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [defaultCurrency])
 
   const amountNumber = Number(amount)
   const canSave =

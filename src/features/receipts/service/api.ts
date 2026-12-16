@@ -128,19 +128,12 @@ export type ReceiptStructure = {
   error: string | null
 }
 
-// Sends the saved OCR text to the LLM; a failed result comes back as status "failed"
-// defaultCurrency is the user's default currency code; the API uses it when the receipt has
-// no currency clue. Without it, the API uses its own DEFAULT_CURRENCY setting.
-export async function structureReceipt(
-  id: string,
-  defaultCurrency?: string | null
-): Promise<ReceiptStructure> {
-  const query = defaultCurrency
-    ? `?default_currency=${encodeURIComponent(defaultCurrency)}`
-    : ""
+// Sends the saved OCR text to the LLM; a failed result comes back as status "failed".
+// The API uses the signed-in user's default currency when the receipt has no currency clue.
+export async function structureReceipt(id: string): Promise<ReceiptStructure> {
   let response: Response
   try {
-    response = await fetch(`${API_URL}/api/v1/receipts/${id}/structure${query}`, {
+    response = await fetch(`${API_URL}/api/v1/receipts/${id}/structure`, {
       method: "POST",
     })
   } catch {

@@ -48,6 +48,11 @@ export function RequireAuth() {
     [navigate]
   )
 
+  const setUser = useCallback(
+    (user: CurrentUser) => setState({ status: "signedIn", user }),
+    []
+  )
+
   const retry = useCallback(() => {
     setState({ status: "loading" })
     setAttempt((n) => n + 1)
@@ -68,7 +73,7 @@ export function RequireAuth() {
     )
   }
   return (
-    <CurrentUserContext.Provider value={state.user}>
+    <CurrentUserContext.Provider value={{ user: state.user, setUser }}>
       <Outlet />
     </CurrentUserContext.Provider>
   )

@@ -12,7 +12,6 @@ import {
   initialReceiptState,
   receiptReducer,
 } from "@/features/receipts/state/receiptReducer"
-import { getDefaultCurrencyCode } from "@/features/settings/service/preferences"
 
 // How long both processing steps stay marked done before the review form opens
 const REVIEW_DELAY_MS = 2000
@@ -80,7 +79,7 @@ export function useReceiptFlow() {
 
     // Structure the extracted text; a "failed" status in the response is an error
     try {
-      const result = await structureReceipt(receipt.id, getDefaultCurrencyCode())
+      const result = await structureReceipt(receipt.id)
       if (current !== attempt.current) return
       if (result.status === "failed" || !result.data) {
         dispatch({

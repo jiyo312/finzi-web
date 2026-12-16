@@ -7,10 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { logout } from "@/features/authentication/service/api"
 import { CurrencySelect } from "@/features/currencies/components/CurrencySelect"
 import { listCurrencies } from "@/features/currencies/service/api"
-import {
-  getDefaultCurrencyCode,
-  setDefaultCurrencyCode,
-} from "@/features/settings/service/preferences"
+import { updateDefaultCurrency } from "@/features/users/service/api"
 import { useCurrentUser } from "@/features/users/useCurrentUser"
 import { useAsyncList } from "@/lib/useAsyncList"
 
@@ -34,22 +31,24 @@ function initialsOf(name: string | null, email: string | null): string {
 // and email, and the default currency.
 export function UserMenu() {
   // Loaded by RequireAuth before any page is shown
-  const user = useCurrentUser()
+  const { user, setUser } = useCurrentUser()
   const { items: currencies, isLoading: currenciesLoading, error: currenciesError } =
     useAsyncList(loadCurrencies)
-  const [saved, setSaved] = useState(getDefaultCurrencyCode)
+  const [currencyError, setCurrencyError] = useState<string | null>(null)
 
   const navigate = useNavigate()
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState<string | null>(null)
 
   const name = user.name ?? user.email ?? "Account"
-  // Show the saved default only if it is still in the currencies table
-  const selected = currencies.some((c) => c.currency_code === saved) ? saved : null
 
-  function choose(code: string) {
-    setDefaultCurrencyCode(code)
-    setSaved(code)
+  async function choose(code: string) {
+    setCurrencyError(null)
+    try {
+      setUser(await updateDefaultCurrency(code))
+    } catch (e) {
+      setCurrencyError(e instanceof Error ? e.message : "Couldn't save the default currency.")
+    }
   }
 
   async function signOut() {
@@ -102,12 +101,17 @@ export function UserMenu() {
                   {currenciesError}
                 </p>
               )}
+              {currencyError && (
+                <p role="alert" className="mb-2 text-sm text-destructive">
+                  {currencyError}
+                </p>
+              )}
               {!currenciesLoading && !currenciesError && (
                 <CurrencySelect
                   aria-label="Default currency"
                   className="h-9 w-full"
                   currencies={currencies}
-                  value={selected ?? ""}
+                  value={user.default_currency}
                   onChange={choose}
                 />
               )}

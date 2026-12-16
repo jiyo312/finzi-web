@@ -1,10 +1,10 @@
 import { Plus } from "lucide-react"
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 
 import { DataState } from "@/components/layout/DataState"
 import { ListRow, MonthSection } from "@/components/layout/MobileList"
 import { PageHeader } from "@/components/layout/PageHeader"
-import { buttonVariants } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
   Table,
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/table"
 import { categoryIcon } from "@/features/categories/icons"
 import { listTransactions } from "@/features/receipts/service/api"
+import { AddTransactionForm } from "@/features/transactions/components/AddTransactionForm"
 import { formatDate, formatMoney } from "@/lib/format"
 import { groupByMonth, monthOfDate } from "@/lib/groupByMonth"
 import { Link } from "react-router"
@@ -27,6 +28,7 @@ const loadTransactions = () => listTransactions()
 
 export function TransactionsPage() {
   const { items, isLoading, error, reload } = useAsyncList(loadTransactions)
+  const [isAdding, setIsAdding] = useState(false)
 
   // Used on tablets and phones, where the list is split under month headings
   const groups = useMemo(
@@ -41,18 +43,32 @@ export function TransactionsPage() {
         title="Transactions"
         description="A complete record of your spending."
         action={
-          <Link
-            to="/upload"
-            className={cn(
-              buttonVariants({ size: "lg" }),
-              "h-10 bg-blue-600 px-4 font-bold text-white hover:bg-blue-700"
-            )}
-          >
-            <Plus aria-hidden />
-            Add receipt
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              onClick={() => setIsAdding(true)}
+              className="h-10 px-4 font-bold"
+            >
+              <Plus aria-hidden />
+              Add transaction
+            </Button>
+            <Link
+              to="/upload"
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "h-10 bg-blue-600 px-4 font-bold text-white hover:bg-blue-700"
+              )}
+            >
+              <Plus aria-hidden />
+              Add receipt
+            </Link>
+          </div>
         }
       />
+
+      {isAdding && <AddTransactionForm open onOpenChange={setIsAdding} onSaved={reload} />}
 
       <DataState
         isLoading={isLoading}
@@ -98,7 +114,7 @@ export function TransactionsPage() {
                   </TableCell>
                   <TableCell className="py-4 pr-4">
                     <span className="inline-block rounded-full bg-[#eef4ff] px-2.5 py-1 text-[11px] font-bold text-[#3569b7]">
-                      Receipt
+                      {transaction.receipt_id ? "Receipt" : "Manual"}
                     </span>
                   </TableCell>
                 </TableRow>

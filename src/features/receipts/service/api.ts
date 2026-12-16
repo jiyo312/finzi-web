@@ -158,7 +158,11 @@ export async function structureReceipt(
 }
 
 export type TransactionCreate = {
-  receipt_id: string
+  // Left out for a transaction entered by hand
+  receipt_id?: string
+  // One of the user's categories. Left out for a receipt: the API's AI then chooses one
+  // of the user's expense categories.
+  category_id?: string
   // The currency the user confirmed, from the currencies table, and how it was chosen
   currency_id: string
   currency_inference_reason: string
@@ -171,9 +175,11 @@ export type TransactionCreate = {
 
 export type Transaction = {
   id: string
-  receipt_id: string
+  // null for a transaction entered by hand
+  receipt_id: string | null
   category_id: Category["id"]
   category_name: Category["name"]
+  category_type: Category["type"]
   currency_id: string
   currency_code: string
   currency_symbol: string

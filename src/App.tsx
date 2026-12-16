@@ -6,6 +6,16 @@ import { UploadPage } from "@/features/receipts/components/UploadPage"
 
 // The two list pages are loaded when first visited, not with the rest of the app. They
 // use named exports, so each import is mapped to the default export lazy() expects.
+const DashboardPage = lazy(() =>
+  import("@/features/dashboard/components/DashboardPage").then((module) => ({
+    default: module.DashboardPage,
+  }))
+)
+const CategoriesPage = lazy(() =>
+  import("@/features/categories/components/CategoriesPage").then((module) => ({
+    default: module.CategoriesPage,
+  }))
+)
 const TransactionsPage = lazy(() =>
   import("@/features/transactions/components/TransactionsPage").then((module) => ({
     default: module.TransactionsPage,
@@ -45,12 +55,14 @@ function App() {
 
       {/* AppLayout draws the menu and top bar around whichever page matches */}
       <Route element={<AppLayout />}>
+        <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/transactions" element={<TransactionsPage />} />
         <Route path="/receipts" element={<ReceiptsPage />} />
+        <Route path="/categories" element={<CategoriesPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/upload" element={<UploadPage />} />
-        {/* Transactions is the home page, and also what unknown paths show */}
-        <Route path="*" element={<Navigate to="/transactions" replace />} />
+        {/* The dashboard is the home page, and also what unknown paths show */}
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
     </Routes>
   )

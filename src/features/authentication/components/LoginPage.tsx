@@ -9,12 +9,7 @@ export function LoginPage() {
       <Card className="w-full max-w-sm p-3">
         <CardContent className="flex flex-col items-center gap-6 px-3 py-6 text-center">
           <div className="flex items-center gap-2.5">
-            <span
-              aria-hidden
-              className="flex size-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#27bd91] to-[#087bba] text-xl font-black text-white"
-            >
-              F
-            </span>
+            <img src="/logo-mark.svg" alt="" aria-hidden className="size-10" />
             <span className="text-2xl font-extrabold tracking-tight">Finzi</span>
           </div>
 

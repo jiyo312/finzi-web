@@ -32,12 +32,7 @@ export function AppSidebar() {
               render={<Link to="/transactions" />}
               className="h-auto gap-2.5 p-1 hover:bg-transparent"
             >
-              <span
-                aria-hidden
-                className="flex size-9 flex-none items-center justify-center rounded-xl bg-gradient-to-br from-[#27bd91] to-[#087bba] text-[19px] font-black text-white"
-              >
-                F
-              </span>
+              <img src="/logo-mark.svg" alt="" aria-hidden className="size-9 flex-none" />
               <span className="grid text-[22px] leading-none font-extrabold tracking-tight">
                 Finzi
                 <small className="mt-1 text-[10px] font-medium tracking-normal text-muted-foreground">

@@ -1,5 +1,4 @@
-// The user's settings, kept in this browser's localStorage. There are no user accounts
-// yet, so nothing is saved on the server.
+// The default currency, kept in this browser's localStorage. The server does not store it.
 
 const DEFAULT_CURRENCY_KEY = "finzi:default-currency"
 

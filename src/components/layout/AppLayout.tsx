@@ -1,4 +1,3 @@
-import { ChevronDown } from "lucide-react"
 import { Suspense } from "react"
 import { Outlet } from "react-router"
 
@@ -6,22 +5,14 @@ import { AppSidebar } from "@/components/layout/AppSidebar"
 import { BottomNav } from "@/components/layout/BottomNav"
 import { PageFallback } from "@/components/layout/PageFallback"
 import { SidebarProvider } from "@/components/ui/sidebar"
+import { UserMenu } from "@/features/users/components/UserMenu"
 import { useIsDesktop } from "@/lib/useMediaQuery"
 
 // The top bar with the profile, the same on every screen size
 function TopBar() {
   return (
     <header className="flex h-[58px] items-center justify-end border-b bg-white px-4 sm:h-[70px] sm:px-[34px]">
-      <div className="flex items-center gap-2.5 font-bold">
-        <span
-          aria-hidden
-          className="flex size-9 items-center justify-center rounded-full bg-[#e9edf6] text-sm"
-        >
-          JP
-        </span>
-        <span>Jiyo</span>
-        <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
-      </div>
+      <UserMenu />
     </header>
   )
 }

@@ -2,7 +2,6 @@ import {
   ArrowLeftRight,
   LayoutDashboard,
   ReceiptText,
-  Settings,
   Tags,
   type LucideIcon,
 } from "lucide-react"
@@ -20,5 +19,4 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/transactions", label: "Transactions", icon: ArrowLeftRight },
   { to: "/receipts", label: "Receipts", icon: ReceiptText },
   { to: "/categories", label: "Categories", icon: Tags },
-  { to: "/settings", label: "Settings", icon: Settings },
 ]

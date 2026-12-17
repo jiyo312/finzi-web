@@ -49,3 +49,20 @@ export async function updateDefaultCurrency(code: string): Promise<CurrentUser> 
   }
   return response.json()
 }
+
+// Deletes the signed-in user, all their data and their receipt files. This can't be undone;
+// the API also clears the session cookie.
+export async function deleteAccount(): Promise<void> {
+  let response: Response
+  try {
+    response = await fetch(API_URLS.me, { method: "DELETE" })
+  } catch {
+    throw new Error("Can't reach the server. Please try again.")
+  }
+  if (!response.ok) {
+    const error = await response.json().catch(() => null)
+    throw new Error(
+      typeof error?.detail === "string" ? error.detail : "Couldn't delete your account."
+    )
+  }
+}

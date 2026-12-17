@@ -30,6 +30,11 @@ const ReceiptsPage = lazy(() =>
 )
 
 
+const AccountPage = lazy(() =>
+  import("@/features/users/pages/AccountPage").then((module) => ({
+    default: module.AccountPage,
+  }))
+)
 const LoginPage = lazy(() =>
   import("@/core/authentication/pages/LoginPage").then((module) => ({
     default: module.LoginPage,
@@ -60,6 +65,7 @@ function App() {
             <Route path="/receipts" element={<ReceiptsPage />} />
             <Route path="/categories" element={<CategoriesPage />} />
             <Route path="/upload" element={<UploadPage />} />
+            <Route path="/account" element={<AccountPage />} />
             {/* The dashboard is the home page, and also what unknown paths show */}
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Route>

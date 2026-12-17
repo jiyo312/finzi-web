@@ -18,6 +18,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { FIELD_CLASS } from "@/components/ui/form-field"
 import { categoryIcon } from "@/features/categories/icons"
+import { MonthPicker } from "@/features/dashboard/components/MonthPicker"
 import { SpendingChart } from "@/features/dashboard/components/SpendingChart"
 import { getMonthlySummary, type CurrencySummary } from "@/features/dashboard/service/api"
 import { listTransactions, type Transaction } from "@/features/receipts/service/api"
@@ -27,6 +28,9 @@ import { useAsyncList } from "@/lib/useAsyncList"
 import { cn } from "@/lib/utils"
 
 const RECENT_COUNT = 5
+// The years the API accepts for the monthly summary
+const MIN_YEAR = 2000
+const MAX_YEAR = 2100
 
 // Defined outside the component so the hook doesn't reload on every render
 const loadRecent = () => listTransactions(RECENT_COUNT)
@@ -90,12 +94,16 @@ export function DashboardPage() {
   const current: CurrencySummary | undefined =
     currencies.find((c) => c.currency_code === currencyCode) ?? currencies[0]
 
+  // Steps to the next or previous month, staying inside the years the API accepts
   function shiftMonth(delta: number) {
     setMonth(({ year, month: m }) => {
       const index = year * 12 + (m - 1) + delta
-      return { year: Math.floor(index / 12), month: (index % 12) + 1 }
+      const next = { year: Math.floor(index / 12), month: (index % 12) + 1 }
+      return next.year < MIN_YEAR || next.year > MAX_YEAR ? { year, month: m } : next
     })
   }
+  const atFirstMonth = month.year === MIN_YEAR && month.month === 1
+  const atLastMonth = month.year === MAX_YEAR && month.month === 12
 
   const monthLabel = new Date(month.year, month.month - 1, 1).toLocaleDateString("en-US", {
     month: "long",
@@ -149,18 +157,18 @@ export function DashboardPage() {
             variant="ghost"
             size="icon-sm"
             aria-label="Previous month"
+            disabled={atFirstMonth}
             onClick={() => shiftMonth(-1)}
           >
             <ChevronLeft />
           </Button>
-          <h2 className="min-w-36 text-center text-[15px] font-semibold" aria-live="polite">
-            {monthLabel}
-          </h2>
+          <MonthPicker value={month} onChange={setMonth} minYear={MIN_YEAR} maxYear={MAX_YEAR} />
           <Button
             type="button"
             variant="ghost"
             size="icon-sm"
             aria-label="Next month"
+            disabled={atLastMonth}
             onClick={() => shiftMonth(1)}
           >
             <ChevronRight />

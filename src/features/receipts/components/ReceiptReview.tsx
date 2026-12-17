@@ -5,14 +5,18 @@ import { Button } from "@/shared/components/button"
 import { Card, CardContent } from "@/shared/components/card"
 import { Input } from "@/shared/components/input"
 import { cn } from "@/shared/lib/utils"
+import { CategorySelect } from "@/features/categories/components/CategorySelect"
+import { listCategories } from "@/features/categories/service/api"
 import { CurrencySelect } from "@/features/currencies/components/CurrencySelect"
 import { listCurrencies, type Currency } from "@/features/currencies/service/api"
 import { ZoomableImage } from "@/features/receipts/components/ZoomableImage"
+import type { Category } from "@/features/categories/service/api"
 import type { ReviewedReceipt, StructuredReceipt } from "@/features/receipts/service/api"
 import { useAsyncList } from "@/shared/lib/useAsyncList"
 
 // Defined outside the component so the hook doesn't reload on every render
 const loadCurrencies = () => listCurrencies()
+const loadCategories = () => listCategories()
 
 // The form keeps amounts as text so partly typed numbers like "12." stay editable
 type FormValues = {
@@ -21,6 +25,8 @@ type FormValues = {
   totalAmount: string
   // One currency for the whole receipt; the code of one of the currencies from the API
   currencyCode: string
+  // The id of the chosen category, or "" when none was suggested and none is picked yet
+  categoryId: string
   // An empty quantity means the receipt printed none
   items: { name: string; quantity: string; amount: string }[]
 }
@@ -31,7 +37,7 @@ type ReviewContextValue = {
   file: File
   values: FormValues
   setField: (
-    field: "merchant" | "transactionDate" | "totalAmount" | "currencyCode",
+    field: "merchant" | "transactionDate" | "totalAmount" | "currencyCode" | "categoryId",
     value: string
   ) => void
   updateItem: (index: number, field: ItemField, value: string) => void
@@ -48,7 +54,14 @@ type ReviewContextValue = {
   currencySymbol: string
   // How the currency was found: the API's reason, or a note that the user changed it
   currencyReason: string
-  // False until the chosen currency is known, because the save needs its id
+  // The expense categories to choose from, loaded from the API
+  categories: Category[]
+  categoriesLoading: boolean
+  categoriesError: string | null
+  reloadCategories: () => void
+  // How the category was picked: the AI's reason, or a note that the user changed it
+  categoryReason: string
+  // False until the chosen currency and category are known, because the save needs their ids
   canSubmit: boolean
 }
 
@@ -66,6 +79,7 @@ function toFormValues(data: StructuredReceipt): FormValues {
     transactionDate: data.transaction_date,
     totalAmount: String(data.total_amount),
     currencyCode: data.currency_code,
+    categoryId: data.category_id ?? "",
     items: data.items.map((item) => ({
       name: item.name,
       quantity: item.quantity === null ? "" : String(item.quantity),
@@ -123,6 +137,26 @@ function Root({
       ? data.currency_inference_reason
       : `Changed by you from ${data.currency_code} to ${values.currencyCode}`
 
+  const {
+    items: allCategories,
+    isLoading: categoriesLoading,
+    error: categoriesError,
+    reload: reloadCategories,
+  } = useAsyncList(loadCategories)
+  // A receipt is always an expense, so only expense categories are offered
+  const categories = allCategories.filter((c) => c.type === "expense")
+  const category = categories.find((c) => c.id === values.categoryId)
+  // The AI's reason, unless the user picked another category than the one it chose
+  const suggestedId = data.category_id ?? ""
+  let categoryReason: string
+  if (values.categoryId === suggestedId) {
+    categoryReason =
+      data.category_inference_reason ?? "No category could be suggested, so please choose one."
+  } else if (suggestedId === "") {
+    categoryReason = "Chosen by you"
+  } else {
+    categoryReason = `Changed by you from ${data.category_name ?? "the suggestion"} to ${category?.name ?? "another category"}`
+  }
   const context: ReviewContextValue = {
     file,
     values,
@@ -136,13 +170,16 @@ function Root({
       })),
     submit: () => {
       // The save needs the currency's id, so wait until the currencies have loaded
-      if (!currency) return
+      if (!currency || !category) return
       onConfirm({
         merchant: values.merchant.trim(),
         transaction_date: values.transactionDate,
         total_amount: toNumber(values.totalAmount),
         currency_code: currency.currency_code,
         currency_id: currency.id,
+        category_id: category.id,
+        category_name: category.name,
+        category_inference_reason: categoryReason.slice(0, 500),
         // The API accepts at most 500 characters
         currency_inference_reason: currencyReason.slice(0, 500),
         items: values.items.map((item) => ({
@@ -162,7 +199,12 @@ function Root({
     reloadCurrencies,
     currencySymbol: currency?.currency_symbol ?? "",
     currencyReason,
-    canSubmit: currency !== undefined,
+    categories,
+    categoriesLoading,
+    categoriesError,
+    reloadCategories,
+    categoryReason,
+    canSubmit: currency !== undefined && category !== undefined,
   }
 
   return (
@@ -279,6 +321,53 @@ function Currency() {
       )}
       {/* How the currency was found, so the user can check it before saving */}
       <p className="text-xs text-muted-foreground">{currencyReason}</p>
+    </div>
+  )
+}
+
+// The category the AI picked, with its reason, and a dropdown to change it
+function CategoryField() {
+  const {
+    values,
+    setField,
+    categories,
+    categoriesLoading,
+    categoriesError,
+    reloadCategories,
+    categoryReason,
+  } = useReview()
+  return (
+    <div className="space-y-1">
+      <label htmlFor="category" className="text-xs font-semibold text-muted-foreground">
+        Category
+      </label>
+      {categoriesError ? (
+        <div className="flex items-center gap-3">
+          <p role="alert" className="text-sm text-destructive">
+            {categoriesError}
+          </p>
+          <Button type="button" variant="outline" onClick={reloadCategories}>
+            Try again
+          </Button>
+        </div>
+      ) : (
+        <CategorySelect
+          id="category"
+          aria-label="Category"
+          className="h-9 w-full sm:w-56"
+          categories={categories}
+          value={values.categoryId}
+          disabled={categoriesLoading}
+          onChange={(id) => setField("categoryId", id)}
+        />
+      )}
+      {!categoriesError && !categoriesLoading && categories.length === 0 && (
+        <p role="alert" className="text-xs text-destructive">
+          You have no expense categories. Add one on the Categories page first.
+        </p>
+      )}
+      {/* Why the AI picked it, so the user can check it before saving */}
+      <p className="text-xs text-muted-foreground">{categoryReason}</p>
     </div>
   )
 }
@@ -489,6 +578,7 @@ export const ReceiptReview = Object.assign(Root, {
   Details,
   Title,
   Fields,
+  Category: CategoryField,
   Currency,
   Items,
   Actions,

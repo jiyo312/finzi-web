@@ -108,13 +108,19 @@ export type StructuredReceipt = {
   // always set; currency_inference_reason says how it was found
   currency_code: string
   currency_inference_reason: string
+  // The expense category the AI picked from the user's categories, and why. All null when
+  // no category could be picked, for example when the user has no expense categories.
+  category_id: string | null
+  category_name: string | null
+  category_inference_reason: string | null
   // quantity is null when the receipt doesn't print one; amount is the line total
   items: { name: string; quantity: number | null; amount: number }[]
 }
 
-// What the review form hands back: the reviewed fields, plus the id of the currency the
-// user confirmed (currency_code and currency_inference_reason already match that choice)
-export type ReviewedReceipt = StructuredReceipt & { currency_id: string }
+// What the review form hands back: the reviewed fields, plus the ids of the currency and
+// the category the user confirmed (currency_code and currency_inference_reason already
+// match the currency choice)
+export type ReviewedReceipt = StructuredReceipt & { currency_id: string; category_id: string }
 
 export type ReceiptStructure = {
   id: string
@@ -149,9 +155,8 @@ export async function structureReceipt(id: string): Promise<ReceiptStructure> {
 export type TransactionCreate = {
   // Left out for a transaction entered by hand
   receipt_id?: string
-  // One of the user's categories. Left out for a receipt: the API's AI then chooses one
-  // of the user's expense categories.
-  category_id?: string
+  // One of the user's categories. For a receipt, the one the user confirmed in the review.
+  category_id: string
   // The currency the user confirmed, from the currencies table, and how it was chosen
   currency_id: string
   currency_inference_reason: string

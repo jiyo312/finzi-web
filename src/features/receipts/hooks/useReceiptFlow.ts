@@ -114,6 +114,7 @@ export function useReceiptFlow() {
     try {
       const transaction = await createTransaction({
         receipt_id: receipt.id,
+        category_id: values.category_id,
         currency_id: values.currency_id,
         currency_inference_reason: values.currency_inference_reason,
         merchant: values.merchant,

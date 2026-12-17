@@ -62,6 +62,7 @@ export function UploadPage() {
           <ReceiptReview.Details>
             <ReceiptReview.Title>Transaction details</ReceiptReview.Title>
             <ReceiptReview.Fields />
+            <ReceiptReview.Category />
             <ReceiptReview.Currency />
             <ReceiptReview.Items />
             <ReceiptReview.Actions />

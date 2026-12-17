@@ -1,15 +1,15 @@
 import { createContext, useContext, useEffect, useState } from "react"
 import { FileText } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { cn } from "@/lib/utils"
+import { Button } from "@/shared/components/button"
+import { Card, CardContent } from "@/shared/components/card"
+import { Input } from "@/shared/components/input"
+import { cn } from "@/shared/lib/utils"
 import { CurrencySelect } from "@/features/currencies/components/CurrencySelect"
 import { listCurrencies, type Currency } from "@/features/currencies/service/api"
 import { ZoomableImage } from "@/features/receipts/components/ZoomableImage"
 import type { ReviewedReceipt, StructuredReceipt } from "@/features/receipts/service/api"
-import { useAsyncList } from "@/lib/useAsyncList"
+import { useAsyncList } from "@/shared/lib/useAsyncList"
 
 // Defined outside the component so the hook doesn't reload on every render
 const loadCurrencies = () => listCurrencies()

@@ -8,9 +8,9 @@ import {
   AttachmentDescription,
   AttachmentMedia,
   AttachmentTitle,
-} from "@/components/ui/attachment"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
+} from "@/shared/components/attachment"
+import { Button } from "@/shared/components/button"
+import { Card, CardContent } from "@/shared/components/card"
 import type { ReceiptStatus } from "@/features/receipts/service/api"
 
 type ReceiptPreviewProps = {

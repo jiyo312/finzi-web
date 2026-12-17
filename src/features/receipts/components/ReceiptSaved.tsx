@@ -1,9 +1,9 @@
 import { Check } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
+import { Button } from "@/shared/components/button"
+import { Card, CardContent } from "@/shared/components/card"
 import type { Transaction } from "@/features/receipts/service/api"
-import { formatMoney } from "@/lib/format"
+import { formatMoney } from "@/shared/lib/format"
 
 type ReceiptSavedProps = {
   // The transaction the API saved

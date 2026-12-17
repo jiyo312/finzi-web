@@ -1,6 +1,4 @@
-// Empty by default, so requests go to the page's own origin ("/api/..."); see
-// features/receipts/service/api.ts
-const API_URL = import.meta.env.VITE_API_URL ?? ""
+import { API_URLS } from "@/configuration/api-urls"
 
 // The signed-in user, as the API knows them from the session cookie
 export type CurrentUser = {
@@ -17,7 +15,7 @@ export class UnauthorizedError extends Error {}
 export async function getCurrentUser(): Promise<CurrentUser> {
   let response: Response
   try {
-    response = await fetch(`${API_URL}/api/v1/me`)
+    response = await fetch(API_URLS.me)
   } catch {
     throw new Error("Can't reach the server. Please try again.")
   }
@@ -35,7 +33,7 @@ export async function getCurrentUser(): Promise<CurrentUser> {
 export async function updateDefaultCurrency(code: string): Promise<CurrentUser> {
   let response: Response
   try {
-    response = await fetch(`${API_URL}/api/v1/me`, {
+    response = await fetch(API_URLS.me, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ default_currency: code }),

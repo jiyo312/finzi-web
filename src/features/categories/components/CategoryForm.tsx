@@ -1,8 +1,8 @@
 import { useState } from "react"
 
-import { Button } from "@/components/ui/button"
-import { FIELD_CLASS, FormField } from "@/components/ui/form-field"
-import { Input } from "@/components/ui/input"
+import { Button } from "@/shared/components/button"
+import { FIELD_CLASS, FormField } from "@/shared/components/form-field"
+import { Input } from "@/shared/components/input"
 import {
   Sheet,
   SheetContent,
@@ -10,7 +10,7 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-} from "@/components/ui/sheet"
+} from "@/shared/components/sheet"
 import {
   CATEGORY_TYPE_LABELS,
   createCategory,

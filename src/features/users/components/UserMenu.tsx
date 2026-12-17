@@ -3,13 +3,13 @@ import { ChevronDown, LogOut } from "lucide-react"
 import { useState } from "react"
 import { useNavigate } from "react-router"
 
-import { Skeleton } from "@/components/ui/skeleton"
-import { logout } from "@/features/authentication/service/api"
+import { Skeleton } from "@/shared/components/skeleton"
+import { logout } from "@/core/authentication/service/api"
 import { CurrencySelect } from "@/features/currencies/components/CurrencySelect"
 import { listCurrencies } from "@/features/currencies/service/api"
 import { updateDefaultCurrency } from "@/features/users/service/api"
 import { useCurrentUser } from "@/features/users/useCurrentUser"
-import { useAsyncList } from "@/lib/useAsyncList"
+import { useAsyncList } from "@/shared/lib/useAsyncList"
 
 // Defined outside the component so the hook doesn't reload on every render
 const loadCurrencies = () => listCurrencies()

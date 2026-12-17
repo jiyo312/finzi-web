@@ -1,6 +1,4 @@
-// Empty by default, so requests go to the page's own origin ("/api/..."); see
-// features/receipts/service/api.ts
-const API_URL = import.meta.env.VITE_API_URL ?? ""
+import { API_URLS } from "@/configuration/api-urls"
 
 // income and savings are entered by hand; receipts are always an expense
 export type CategoryType = "income" | "expense" | "savings"
@@ -23,10 +21,10 @@ export const CATEGORY_TYPE_LABELS: Record<CategoryType, string> = {
 }
 
 // Sends a request and turns a failure into an Error with the API's message, if it sent one
-async function request<T>(path: string, init: RequestInit, fallback: string): Promise<T> {
+async function request<T>(url: string, init: RequestInit, fallback: string): Promise<T> {
   let response: Response
   try {
-    response = await fetch(`${API_URL}${path}`, init)
+    response = await fetch(url, init)
   } catch {
     throw new Error("Can't reach the server. Please try again.")
   }
@@ -43,12 +41,12 @@ const JSON_HEADERS = { "Content-Type": "application/json" }
 
 // The user's categories, sorted by name
 export function listCategories(): Promise<Category[]> {
-  return request("/api/v1/categories", {}, "Couldn't load the categories.")
+  return request(API_URLS.categories.list, {}, "Couldn't load the categories.")
 }
 
 export function createCategory(body: CategoryInput): Promise<Category> {
   return request(
-    "/api/v1/categories",
+    API_URLS.categories.list,
     { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) },
     "Couldn't add the category. Please try again."
   )
@@ -57,7 +55,7 @@ export function createCategory(body: CategoryInput): Promise<Category> {
 // Replaces the name, type and description
 export function updateCategory(id: string, body: CategoryInput): Promise<Category> {
   return request(
-    `/api/v1/categories/${id}`,
+    API_URLS.categories.item(id),
     { method: "PUT", headers: JSON_HEADERS, body: JSON.stringify(body) },
     "Couldn't save the category. Please try again."
   )
@@ -66,7 +64,7 @@ export function updateCategory(id: string, body: CategoryInput): Promise<Categor
 // Fails with the API's message when transactions still use the category
 export function deleteCategory(id: string): Promise<void> {
   return request(
-    `/api/v1/categories/${id}`,
+    API_URLS.categories.item(id),
     { method: "DELETE" },
     "Couldn't delete the category. Please try again."
   )

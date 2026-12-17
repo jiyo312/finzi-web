@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import { Minus, Plus, RotateCcw } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
+import { Button } from "@/shared/components/button"
+import { cn } from "@/shared/lib/utils"
 
 const MIN_ZOOM = 1
 const MAX_ZOOM = 5

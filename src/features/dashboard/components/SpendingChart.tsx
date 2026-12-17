@@ -1,7 +1,7 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts"
 
 import type { CategoryTotal } from "@/features/dashboard/service/api"
-import { formatMoney } from "@/lib/format"
+import { formatMoney } from "@/shared/lib/format"
 
 // One color per slice, reused in the legend. More categories than colors wrap around.
 const COLORS = [

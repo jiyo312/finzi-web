@@ -1,8 +1,5 @@
 import type { Category } from "@/features/categories/service/api"
-
-// Empty by default, so requests go to the page's own origin ("/api/..."); see
-// features/receipts/service/api.ts
-const API_URL = import.meta.env.VITE_API_URL ?? ""
+import { API_URLS } from "@/configuration/api-urls"
 
 // Decimals arrive as strings, like the transaction amounts
 export type CategoryTotal = {
@@ -35,9 +32,7 @@ export type MonthlySummary = {
 export async function getMonthlySummary(year: number, month: number): Promise<MonthlySummary> {
   let response: Response
   try {
-    response = await fetch(
-      `${API_URL}/api/v1/analytics/monthly-summary?year=${year}&month=${month}`
-    )
+    response = await fetch(API_URLS.analytics.monthlySummary(year, month))
   } catch {
     throw new Error("Can't reach the server. Please try again.")
   }

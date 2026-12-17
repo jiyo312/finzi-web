@@ -4,7 +4,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@/shared/components/select"
 import type { Currency } from "@/features/currencies/service/api"
 
 type CurrencySelectProps = {

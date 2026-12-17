@@ -1,9 +1,5 @@
 import type { Category } from "@/features/categories/service/api"
-
-// Empty by default, so requests go to the page's own origin ("/api/...").
-// In development the Vite proxy (vite.config.ts) forwards them to the API, which also
-// works from other devices on the network. Set VITE_API_URL to call an API directly.
-const API_URL = import.meta.env.VITE_API_URL ?? ""
+import { API_URLS } from "@/configuration/api-urls"
 
 export type UploadedReceipt = {
   id: string
@@ -26,7 +22,7 @@ export type ReceiptDetail = {
 export async function getReceipt(id: string): Promise<ReceiptDetail> {
   let response: Response
   try {
-    response = await fetch(`${API_URL}/api/v1/receipts/${id}`)
+    response = await fetch(API_URLS.receipts.item(id))
   } catch {
     throw new Error("Can't reach the server. Please try again.")
   }
@@ -45,7 +41,7 @@ export async function getReceipt(id: string): Promise<ReceiptDetail> {
 export async function listReceipts(limit = 50, offset = 0): Promise<ReceiptDetail[]> {
   let response: Response
   try {
-    response = await fetch(`${API_URL}/api/v1/receipts?limit=${limit}&offset=${offset}`)
+    response = await fetch(API_URLS.receipts.list(limit, offset))
   } catch {
     throw new Error("Can't reach the server. Please try again.")
   }
@@ -64,7 +60,7 @@ export async function listReceipts(limit = 50, offset = 0): Promise<ReceiptDetai
 export async function listTransactions(limit = 50, offset = 0): Promise<Transaction[]> {
   let response: Response
   try {
-    response = await fetch(`${API_URL}/api/v1/transactions?limit=${limit}&offset=${offset}`)
+    response = await fetch(API_URLS.transactions.list(limit, offset))
   } catch {
     throw new Error("Can't reach the server. Please try again.")
   }
@@ -89,7 +85,7 @@ export type ReceiptExtraction = {
 export async function extractReceipt(id: string): Promise<ReceiptExtraction> {
   let response: Response
   try {
-    response = await fetch(`${API_URL}/api/v1/receipts/${id}/extract`, { method: "POST" })
+    response = await fetch(API_URLS.receipts.extract(id), { method: "POST" })
   } catch {
     throw new Error("Can't reach the server. Please try again.")
   }
@@ -133,7 +129,7 @@ export type ReceiptStructure = {
 export async function structureReceipt(id: string): Promise<ReceiptStructure> {
   let response: Response
   try {
-    response = await fetch(`${API_URL}/api/v1/receipts/${id}/structure`, {
+    response = await fetch(API_URLS.receipts.structure(id), {
       method: "POST",
     })
   } catch {
@@ -193,7 +189,7 @@ export type Transaction = {
 export async function createTransaction(body: TransactionCreate): Promise<Transaction> {
   let response: Response
   try {
-    response = await fetch(`${API_URL}/api/v1/transactions`, {
+    response = await fetch(API_URLS.transactions.create, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -219,7 +215,7 @@ export async function uploadReceipt(file: File): Promise<UploadedReceipt> {
 
   let response: Response
   try {
-    response = await fetch(`${API_URL}/api/v1/receipts`, { method: "POST", body })
+    response = await fetch(API_URLS.receipts.upload, { method: "POST", body })
   } catch {
     throw new Error("Can't reach the server. Please try again.")
   }

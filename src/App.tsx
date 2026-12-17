@@ -1,37 +1,37 @@
 import { lazy, Suspense } from "react"
 import { Navigate, Route, Routes } from "react-router"
 
-import { RequireAuth } from "@/features/authentication/components/RequireAuth"
-import { ToastProvider } from "@/components/ui/toast-provider"
-import { AppLayout } from "@/components/layout/AppLayout"
-import { UploadPage } from "@/features/receipts/components/UploadPage"
+import { RequireAuth } from "@/core/authentication/components/RequireAuth"
+import { ToastProvider } from "@/shared/components/toast-provider"
+import { AppLayout } from "@/app/layout/AppLayout"
+import { UploadPage } from "@/features/receipts/pages/UploadPage"
 
 // The two list pages are loaded when first visited, not with the rest of the app. They
 // use named exports, so each import is mapped to the default export lazy() expects.
 const DashboardPage = lazy(() =>
-  import("@/features/dashboard/components/DashboardPage").then((module) => ({
+  import("@/features/dashboard/pages/DashboardPage").then((module) => ({
     default: module.DashboardPage,
   }))
 )
 const CategoriesPage = lazy(() =>
-  import("@/features/categories/components/CategoriesPage").then((module) => ({
+  import("@/features/categories/pages/CategoriesPage").then((module) => ({
     default: module.CategoriesPage,
   }))
 )
 const TransactionsPage = lazy(() =>
-  import("@/features/transactions/components/TransactionsPage").then((module) => ({
+  import("@/features/transactions/pages/TransactionsPage").then((module) => ({
     default: module.TransactionsPage,
   }))
 )
 const ReceiptsPage = lazy(() =>
-  import("@/features/receipts/components/ReceiptsPage").then((module) => ({
+  import("@/features/receipts/pages/ReceiptsPage").then((module) => ({
     default: module.ReceiptsPage,
   }))
 )
 
 
 const LoginPage = lazy(() =>
-  import("@/features/authentication/components/LoginPage").then((module) => ({
+  import("@/core/authentication/pages/LoginPage").then((module) => ({
     default: module.LoginPage,
   }))
 )

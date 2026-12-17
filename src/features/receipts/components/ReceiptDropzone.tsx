@@ -1,10 +1,10 @@
 import { useDropzone, type FileRejection } from "react-dropzone"
 import { ArrowUp } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { cn } from "@/lib/utils"
+import { Button } from "@/shared/components/button"
+import { Card, CardContent } from "@/shared/components/card"
+import { Input } from "@/shared/components/input"
+import { cn } from "@/shared/lib/utils"
 
 const MAX_SIZE = 10 * 1024 * 1024 // 10 MB
 

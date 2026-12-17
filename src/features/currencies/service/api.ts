@@ -1,6 +1,4 @@
-// Empty by default, so requests go to the page's own origin ("/api/..."); see
-// features/receipts/service/api.ts
-const API_URL = import.meta.env.VITE_API_URL ?? ""
+import { API_URLS } from "@/configuration/api-urls"
 
 // A currency a transaction can be in. The API keeps them in the currencies table.
 export type Currency = {
@@ -14,7 +12,7 @@ export type Currency = {
 export async function listCurrencies(): Promise<Currency[]> {
   let response: Response
   try {
-    response = await fetch(`${API_URL}/api/v1/currencies`)
+    response = await fetch(API_URLS.currencies)
   } catch {
     throw new Error("Can't reach the server. Please try again.")
   }

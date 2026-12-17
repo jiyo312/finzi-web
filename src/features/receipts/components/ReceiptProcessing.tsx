@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react"
 import { Check, FileText, Info, Loader2, TriangleAlert } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { cn } from "@/lib/utils"
+import { Button } from "@/shared/components/button"
+import { Card, CardContent } from "@/shared/components/card"
+import { cn } from "@/shared/lib/utils"
 
 export type ProcessingStatus = "processing" | "done" | "error"
 

@@ -1,7 +1,7 @@
 import { Check, Lock } from "lucide-react"
 
-import { Card, CardContent } from "@/components/ui/card"
-import { cn } from "@/lib/utils"
+import { Card, CardContent } from "@/shared/components/card"
+import { cn } from "@/shared/lib/utils"
 
 const STEPS = ["Upload", "Extract", "Review"]
 

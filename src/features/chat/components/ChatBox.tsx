@@ -1,13 +1,10 @@
-import { ArrowUp, Sparkles } from "lucide-react"
 import { useState } from "react"
-import { Bubble, BubbleContent } from "@/shared/components/bubble"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupTextarea,
-} from "@/shared/components/input-group"
-import { Message, MessageAvatar, MessageContent } from "@/shared/components/message"
+import { AssistantMessage } from "@/features/chat/components/AssistantMessage"
+import { ChatComposer } from "@/features/chat/components/ChatComposer"
+import { Greeting } from "@/features/chat/components/Greeting"
+import { UserMessage } from "@/features/chat/components/UserMessage"
+import { listTransactions } from "@/features/receipts/service/api"
+import { AddTransactionForm } from "@/features/transactions/components/AddTransactionForm"
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -16,26 +13,32 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "@/shared/components/message-scroller"
+import { useAsyncList } from "@/shared/lib/useAsyncList"
 
 type ChatMessage = { id: string; role: "user" | "assistant"; text: string }
 
-const GREETING: ChatMessage = {
-  id: "greeting",
-  role: "assistant",
-  text: "Hi, I'm Finzi. Ask me anything about your money.",
-}
+// The most transactions the API returns in one page. The greeting counts this one page,
+// so with more than this it shows "200+".
+const COUNT_LIMIT = 200
+
+// Defined outside the component so the hook doesn't reload on every render
+const loadTransactions = () => listTransactions(COUNT_LIMIT)
 
 // The conversation with Finzi, built from the shadcn chat parts: MessageScroller keeps the
-// newest message in view, Message and Bubble draw each message, and InputGroup is the
-// composer. The API has no chat endpoint yet, so Finzi answers with a notice. Replace the
-// notice in send() with the API call once the endpoint exists.
+// newest message in view, AssistantMessage and UserMessage draw each message, and
+// ChatComposer is the input. The API has no chat endpoint yet, so Finzi answers with a
+// notice. Replace the notice in send() with the API call once the endpoint exists.
 export function ChatBox() {
-  const [messages, setMessages] = useState<ChatMessage[]>([GREETING])
-  const [draft, setDraft] = useState("")
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [isAdding, setIsAdding] = useState(false)
+  const transactions = useAsyncList(loadTransactions)
 
-  function send() {
-    const text = draft.trim()
-    if (!text) return
+  const hasData = transactions.items.length > 0
+  // Suggestions are for starting a conversation about data that exists
+  const showSuggestions = messages.length === 0 && hasData
+
+  // Adds the user's message and Finzi's reply to the conversation
+  function send(text: string) {
     const id = crypto.randomUUID()
     setMessages((m) => [
       ...m,
@@ -43,10 +46,9 @@ export function ChatBox() {
       {
         id: `${id}-assistant`,
         role: "assistant",
-        text: "Answering questions isn't available yet. Your totals and recent transactions are in the panel on the right.",
+        text: "Answering questions isn't available yet. You can see your spending on the Transactions page in the meantime.",
       },
     ])
-    setDraft("")
   }
 
   return (
@@ -54,35 +56,27 @@ export function ChatBox() {
       <MessageScrollerProvider>
         <MessageScroller>
           <MessageScrollerViewport>
-            <MessageScrollerContent className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-8">
+            <MessageScrollerContent className="w-full px-4 py-6 sm:px-6">
+              <MessageScrollerItem messageId="greeting">
+                <Greeting
+                  transactions={transactions.items}
+                  countLimit={COUNT_LIMIT}
+                  isLoading={transactions.isLoading}
+                  error={transactions.error}
+                  onAddTransaction={() => setIsAdding(true)}
+                />
+              </MessageScrollerItem>
               {messages.map((message) => (
                 <MessageScrollerItem
                   key={message.id}
                   messageId={message.id}
                   scrollAnchor={message.role === "user"}
                 >
-                  <Message align={message.role === "user" ? "end" : "start"}>
-                    {message.role === "assistant" && (
-                      <MessageAvatar className="size-8 self-start rounded-lg bg-blue-600 text-white">
-                        <Sparkles className="size-4" aria-hidden />
-                      </MessageAvatar>
-                    )}
-                    <MessageContent>
-                      {/* The user's bubble uses the app's light blue instead of the
-                          theme's near-black primary */}
-                      <Bubble variant={message.role === "user" ? "default" : "ghost"}>
-                        <BubbleContent
-                          className={
-                            message.role === "user"
-                              ? "bg-[#eaf2ff]! whitespace-pre-wrap text-[#1765df]!"
-                              : "whitespace-pre-wrap"
-                          }
-                        >
-                          {message.text}
-                        </BubbleContent>
-                      </Bubble>
-                    </MessageContent>
-                  </Message>
+                  {message.role === "assistant" ? (
+                    <AssistantMessage>{message.text}</AssistantMessage>
+                  ) : (
+                    <UserMessage>{message.text}</UserMessage>
+                  )}
                 </MessageScrollerItem>
               ))}
             </MessageScrollerContent>
@@ -90,42 +84,10 @@ export function ChatBox() {
           <MessageScrollerButton />
         </MessageScroller>
       </MessageScrollerProvider>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          send()
-        }}
-        className="mx-auto w-full max-w-2xl px-4 pb-4 sm:px-8"
-      >
-        <InputGroup className="rounded-2xl bg-white shadow-sm">
-          <InputGroupTextarea
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            // Enter sends, Shift+Enter adds a line
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault()
-                send()
-              }
-            }}
-            placeholder="Ask anything about your money…"
-            aria-label="Message Finzi"
-            className="max-h-40 min-h-10"
-          />
-          <InputGroupAddon align="block-end" className="p-2">
-            <InputGroupButton
-              type="submit"
-              variant="default"
-              size="icon-sm"
-              disabled={!draft.trim()}
-              className="ml-auto bg-blue-600 text-white hover:bg-blue-700"
-            >
-              <ArrowUp aria-hidden />
-              <span className="sr-only">Send</span>
-            </InputGroupButton>
-          </InputGroupAddon>
-        </InputGroup>
-      </form>
+      <ChatComposer onSend={send} showSuggestions={showSuggestions} />
+      {isAdding && (
+        <AddTransactionForm open onOpenChange={setIsAdding} onSaved={transactions.reload} />
+      )}
     </div>
   )
 }

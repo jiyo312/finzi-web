@@ -8,9 +8,9 @@ import { UploadPage } from "@/features/receipts/pages/UploadPage"
 
 // The two list pages are loaded when first visited, not with the rest of the app. They
 // use named exports, so each import is mapped to the default export lazy() expects.
-const DashboardPage = lazy(() =>
-  import("@/features/dashboard/pages/DashboardPage").then((module) => ({
-    default: module.DashboardPage,
+const AskFinziPage = lazy(() =>
+  import("@/features/chat/pages/AskFinziPage").then((module) => ({
+    default: module.AskFinziPage,
   }))
 )
 const CategoriesPage = lazy(() =>
@@ -60,14 +60,16 @@ function App() {
         <Route element={<RequireAuth />}>
           {/* AppLayout draws the menu and top bar around whichever page matches */}
           <Route element={<AppLayout />}>
-            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/ask" element={<AskFinziPage />} />
+            {/* The API sends users here after sign-in, so it forwards to the new home */}
+            <Route path="/dashboard" element={<Navigate to="/ask" replace />} />
             <Route path="/transactions" element={<TransactionsPage />} />
             <Route path="/receipts" element={<ReceiptsPage />} />
             <Route path="/categories" element={<CategoriesPage />} />
             <Route path="/upload" element={<UploadPage />} />
             <Route path="/account" element={<AccountPage />} />
-            {/* The dashboard is the home page, and also what unknown paths show */}
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            {/* Ask Finzi is the home page, and also what unknown paths show */}
+            <Route path="*" element={<Navigate to="/ask" replace />} />
           </Route>
         </Route>
       </Routes>

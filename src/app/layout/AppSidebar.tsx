@@ -2,6 +2,7 @@ import { Sparkles } from "lucide-react"
 import { Link, NavLink } from "react-router"
 
 import { NAV_ITEMS } from "@/app/layout/nav"
+import { UserMenu } from "@/features/users/components/UserMenu"
 import {
   Sidebar,
   SidebarContent,
@@ -72,6 +73,10 @@ export function AppSidebar() {
             Smarter spending.
           </strong>
           A healthier you.
+        </div>
+        {/* The profile in the bottom left corner; account settings are in its dropdown */}
+        <div className="border-t pt-3">
+          <UserMenu variant="sidebar" />
         </div>
       </SidebarFooter>
     </Sidebar>

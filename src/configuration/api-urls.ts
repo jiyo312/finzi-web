@@ -43,9 +43,4 @@ export const API_URLS = {
     list: (limit: number, offset: number) => `${API}/transactions?${page(limit, offset)}`,
     create: `${API}/transactions`,
   },
-  analytics: {
-    // month is 1 to 12
-    monthlySummary: (year: number, month: number) =>
-      `${API}/analytics/monthly-summary?year=${year}&month=${month}`,
-  },
 }

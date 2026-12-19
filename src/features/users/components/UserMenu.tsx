@@ -6,11 +6,13 @@ import { Link, useNavigate } from "react-router"
 import { logout } from "@/core/authentication/service/api"
 import { initialsOf } from "@/features/users/initials"
 import { useCurrentUser } from "@/features/users/useCurrentUser"
+import { cn } from "@/shared/lib/utils"
 
-
-// The profile in the top right corner. It opens a dropdown with the signed-in user's name
-// and email, a link to the account page, and sign out.
-export function UserMenu() {
+// The profile: in the top right corner on tablets and phones, and at the bottom of the
+// sidebar on desktop. It opens a dropdown with the signed-in user's name and email, a link
+// to the account page, and sign out.
+export function UserMenu({ variant = "topbar" }: { variant?: "topbar" | "sidebar" }) {
+  const inSidebar = variant === "sidebar"
   // Loaded by RequireAuth before any page is shown
   const { user } = useCurrentUser()
 
@@ -37,7 +39,10 @@ export function UserMenu() {
   return (
     <Popover.Root open={menuOpen} onOpenChange={setMenuOpen}>
       <Popover.Trigger
-        className="flex items-center gap-2.5 rounded-lg font-bold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className={cn(
+          "flex items-center gap-2.5 rounded-lg font-bold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+          inSidebar && "w-full p-1 text-left hover:bg-[#eaf2ff]"
+        )}
         aria-label="Account menu"
       >
         <span
@@ -46,11 +51,19 @@ export function UserMenu() {
         >
           {initialsOf(user.name, user.email)}
         </span>
-        <span className="max-w-32 truncate">{name}</span>
-        <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
+        <span className={cn("truncate", inSidebar ? "min-w-0 flex-1" : "max-w-32")}>{name}</span>
+        <ChevronDown
+          className={cn("size-4 flex-none text-muted-foreground", inSidebar && "rotate-180")}
+          aria-hidden
+        />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner align="end" sideOffset={8} className="z-50">
+        <Popover.Positioner
+          side={inSidebar ? "top" : "bottom"}
+          align={inSidebar ? "start" : "end"}
+          sideOffset={8}
+          className="z-50"
+        >
           <Popover.Popup className="w-72 rounded-xl border bg-white p-4 shadow-lg outline-none">
             <div className="min-w-0">
               <p className="truncate font-semibold">{user.name ?? "Signed in"}</p>

@@ -39,6 +39,14 @@ export const API_URLS = {
     extract: (id: string) => `${API}/receipts/${id}/extract`,
     structure: (id: string) => `${API}/receipts/${id}/structure`,
   },
+  conversations: {
+    // GET lists the user's conversations, POST creates one
+    list: `${API}/conversations`,
+    // PATCH changes the title, DELETE removes the conversation and its messages
+    item: (id: string) => `${API}/conversations/${id}`,
+    // GET reads what was said, POST sends a message and returns Finzi's answer
+    messages: (id: string) => `${API}/conversations/${id}/messages`,
+  },
   transactions: {
     list: (limit: number, offset: number) => `${API}/transactions?${page(limit, offset)}`,
     create: `${API}/transactions`,

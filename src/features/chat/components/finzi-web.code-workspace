@@ -1,0 +1,17 @@
+{
+	"folders": [
+		{
+			"path": "../../../.."
+		},
+		{
+			"path": "../../../../../finzi-api"
+		},
+		{
+			"path": "../../../../../finzi-infrastructure"
+		},
+		{
+			"path": "../../../../../finzi-docs"
+		}
+	],
+	"settings": {}
+}

@@ -13,18 +13,20 @@ type ChatComposerProps = {
   onSend: (text: string) => void
   // Whether to show the suggested questions above the input
   showSuggestions: boolean
+  // True while Finzi is answering: the draft is kept, but nothing can be sent
+  isSending: boolean
 }
 
 // The bottom of the chat: the suggested questions, the message input with its send
 // button, and a note on which data Finzi uses. It keeps the draft until it is sent.
-export function ChatComposer({ onSend, showSuggestions }: ChatComposerProps) {
+export function ChatComposer({ onSend, showSuggestions, isSending }: ChatComposerProps) {
   const [draft, setDraft] = useState("")
   // Links the note under the input to it, for screen readers
   const noteId = useId()
 
   function send(value: string) {
     const text = value.trim()
-    if (!text) return
+    if (!text || isSending) return
     onSend(text)
     setDraft("")
   }
@@ -59,7 +61,7 @@ export function ChatComposer({ onSend, showSuggestions }: ChatComposerProps) {
             type="submit"
             variant="default"
             size="icon-sm"
-            disabled={!draft.trim()}
+            disabled={!draft.trim() || isSending}
             className="ml-auto bg-blue-600 text-white hover:bg-blue-700"
           >
             <ArrowUp aria-hidden />

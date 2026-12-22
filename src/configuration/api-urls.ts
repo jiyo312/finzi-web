@@ -20,6 +20,9 @@ const API = `${API_URL}${API_V1_PATH}`
 // limit and offset page a list
 const page = (limit: number, offset: number) => `limit=${limit}&offset=${offset}`
 
+// A path the API returned, such as a download link, as an address the browser can call
+export const apiPathUrl = (path: string) => `${API_URL}${path}`
+
 export const API_URLS = {
   auth: {
     // Full-page redirects and cookie changes, so these use the sign-in base address

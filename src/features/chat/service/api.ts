@@ -1,4 +1,4 @@
-import { API_URLS } from "@/configuration/api-urls"
+import { API_URLS, API_V1_PATH, apiPathUrl } from "@/configuration/api-urls"
 
 // One chat thread. The title is null only if the API has none saved.
 export type Conversation = {
@@ -23,6 +23,9 @@ export type ApiMessage = {
   role: "human" | "ai"
   content: string
   visual: Visual | null
+  // A file the answer links to, and the text to show for it
+  link: string | null
+  link_label: string | null
   created_at: string
 }
 
@@ -30,6 +33,8 @@ export type ApiMessage = {
 export type ChatAnswer = {
   answer: string
   visual: Visual | null
+  link: string | null
+  link_label: string | null
 }
 
 const JSON_HEADERS = { "Content-Type": "application/json" }
@@ -98,4 +103,37 @@ export function deleteConversation(id: string): Promise<void> {
     { method: "DELETE" },
     "Couldn't delete the chat. Please try again."
   )
+}
+
+// The only links the chat offers to download: a file of a conversation. The API already
+// drops any other link, and this checks again before anything is fetched.
+const FILE_LINK = new RegExp(`^${API_V1_PATH}/conversations/[0-9a-f-]{36}/file\\?filename=[^#]+$`)
+
+export function isConversationFileLink(link: string): boolean {
+  return FILE_LINK.test(link)
+}
+
+// Fetches a conversation file with the user's session and saves it to their device
+export async function downloadConversationFile(link: string): Promise<void> {
+  if (!isConversationFileLink(link)) throw new Error("This link isn't a file from this chat.")
+  let response: Response
+  try {
+    response = await fetch(apiPathUrl(link))
+  } catch {
+    throw new Error("Can't reach the server. Please try again.")
+  }
+  if (!response.ok) {
+    const error = await response.json().catch(() => null)
+    throw new Error(typeof error?.detail === "string" ? error.detail : "Couldn't download the file.")
+  }
+  const blob = await response.blob()
+  const filename = new URL(link, window.location.origin).searchParams.get("filename") ?? "file.pdf"
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement("a")
+  anchor.href = url
+  anchor.download = filename
+  document.body.append(anchor)
+  anchor.click()
+  anchor.remove()
+  URL.revokeObjectURL(url)
 }

@@ -16,6 +16,9 @@ export type ChatMessage = {
   role: "user" | "assistant"
   text: string
   visual: Visual | null
+  // A file the answer links to, and the text to show for it
+  link: string | null
+  linkLabel: string | null
   // A failed answer, shown in place of Finzi's reply
   isError?: boolean
 }
@@ -29,6 +32,8 @@ function toChatMessage(message: ApiMessage): ChatMessage {
     role: message.role === "human" ? "user" : "assistant",
     text: message.content,
     visual: message.visual,
+    link: message.link,
+    linkLabel: message.link_label,
   }
 }
 
@@ -161,18 +166,33 @@ export function useChat() {
       }
       setMessages((m) => [
         ...m,
-        { id: crypto.randomUUID(), role: "user", text, visual: null },
+        { id: crypto.randomUUID(), role: "user", text, visual: null, link: null, linkLabel: null },
       ])
       try {
         const answer = await sendMessage(id, text)
         setMessages((m) => [
           ...m,
-          { id: crypto.randomUUID(), role: "assistant", text: answer.answer, visual: answer.visual },
+          {
+            id: crypto.randomUUID(),
+            role: "assistant",
+            text: answer.answer,
+            visual: answer.visual,
+            link: answer.link,
+            linkLabel: answer.link_label,
+          },
         ])
       } catch (e) {
         setMessages((m) => [
           ...m,
-          { id: crypto.randomUUID(), role: "assistant", text: errorText(e), visual: null, isError: true },
+          {
+            id: crypto.randomUUID(),
+            role: "assistant",
+            text: errorText(e),
+            visual: null,
+            link: null,
+            linkLabel: null,
+            isError: true,
+          },
         ])
       }
     } catch (e) {

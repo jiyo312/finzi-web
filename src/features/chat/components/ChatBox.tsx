@@ -2,6 +2,7 @@ import { useState } from "react"
 import { AssistantMessage } from "@/features/chat/components/AssistantMessage"
 import { ChatComposer } from "@/features/chat/components/ChatComposer"
 import { ConversationPicker } from "@/features/chat/components/ConversationPicker"
+import { FileDownload } from "@/features/chat/components/FileDownload"
 import { Greeting } from "@/features/chat/components/Greeting"
 import { UserMessage } from "@/features/chat/components/UserMessage"
 import { useChat } from "@/features/chat/hooks/useChat"
@@ -96,6 +97,9 @@ export function ChatBox() {
                         <span className="text-destructive">{message.text}</span>
                       ) : (
                         message.text
+                      )}
+                      {message.link && (
+                        <FileDownload link={message.link} label={message.linkLabel} />
                       )}
                     </AssistantMessage>
                   ) : (

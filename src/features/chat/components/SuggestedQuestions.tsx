@@ -1,6 +1,8 @@
 // Questions about the user's own data, shown until they send their first message
 const SUGGESTIONS = [
-  "Why am I spending more this month compared to last month?"
+  "Why am I spending more this month compared to last month?",
+  "Which categories did I spend the most on last month?",
+  "How much did I earn and spend this month, and how much did I save?",
 ]
 
 type SuggestedQuestionsProps = {
